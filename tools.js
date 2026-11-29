@@ -13,15 +13,31 @@
   var pay = function (p, r, n) { var i = r / 100 / 12; return i ? p * i / (1 - Math.pow(1 + i, -n)) : p / n; };
   var fv = function (perYear, r, yrs) { var v = 0; for (var y = 0; y < yrs; y++) v = (v + perYear) * (1 + r / 100); return v; };
 
+  // n: the stop. f: how it feels. hook: the booking line (DRAFT, pending compliance approval).
+  // to: what the next stop looks like (point B). moves: the three moves that get there [text, link].
   var STOPS = [
     null,
-    { n: "In debt or tight", f: "I make money and it's gone", hook: "If you want to see where your month actually goes, that's the first conversation I have with people." },
-    { n: "Stable", f: "One bad month would sink me", hook: "Want to check what would hold if your income stopped for three months?" },
-    { n: "Planned", f: "I don't know what I'm working toward", hook: "I build three versions of a plan with people. You pick where to start." },
-    { n: "Carrying it out", f: "I know what to do, I just don't do it", hook: "With me, with your advisor, or on your own: I'll help you pick and set the check-ins." },
-    { n: "Retirement income", f: "Will it be enough?", hook: "Want to see what replaces your paycheck, month by month?" },
-    { n: "Money working", f: "My money just sits there", hook: "Let's name the job of every account you have." }
+    { n: "In debt or tight", f: "I make money and it's gone", hook: "If you want to see where your month actually goes, that's the first conversation I have with people.",
+      to: "A month that ends with money left over, and a cushion that grows.",
+      moves: [["See where your month goes", "money-plan.html"], ["Pick which debt to pay first", "debt-freedom.html"], ["Start a one-month cushion", "stress-test.html"]] },
+    { n: "Stable", f: "One bad month would sink me", hook: "Want to check what would hold if your income stopped for three months?",
+      to: "Three months of essentials set aside, and the income that refills it protected.",
+      moves: [["Find out how long your cushion lasts", "stress-test.html"], ["Protect the income everything runs on", "dime-calculator.html"], ["Get your full employer match", "retirement-accounts.html"]] },
+    { n: "Planned", f: "I don't know what I'm working toward", hook: "I build three versions of a plan with people. You pick where to start.",
+      to: "A plan on paper: your goals, the amount each one needs, and a date.",
+      moves: [["Give every dollar a job", "money-plan.html"], ["Find the number that makes work optional", "independence-number.html"], ["Map your next income", "income-transition.html"]] },
+    { n: "Carrying it out", f: "I know what to do, I just don't do it", hook: "With me, with your advisor, or on your own: I'll help you pick and set the check-ins.",
+      to: "The plan running on autopilot, with check-ins that show your progress.",
+      moves: [["Check you're on pace", "calculators.html#pace"], ["Set a monthly check-in on your plan", "my-plan.html"], ["See what will replace your paycheck", "calculators.html#retgap"]] },
+    { n: "Retirement income", f: "Will it be enough?", hook: "Want to see what replaces your paycheck, month by month?",
+      to: "A retirement paycheck you can see month by month, with the essentials covered in a bad year.",
+      moves: [["Check your Independence Number", "independence-number.html"], ["Keep cash for a down year", "stress-test.html"], ["Look at your accounts and income options", "retirement-accounts.html"]] },
+    { n: "Money working", f: "My money just sits there", hook: "Let's name the job of every account you have.",
+      to: "Every account with a job, in the right tax bucket, going to the right people.",
+      moves: [["Name the job of every account", "money-plan.html"], ["See how each tax bucket grows", "calculators.html#buckets"], ["Check your beneficiaries", "life-events.html"]] }
   ];
+  // The quick calculator that fits each stop best ("do one thing today")
+  var BEST = { 1: "debt", 2: "cushion", 3: "pace", 4: "pace", 5: "retgap", 6: "buckets" };
   // A path chosen elsewhere on the site suggests a starting stop
   var JOURNEY_STOP = { ret: 3, near: 5, self: 6, buy: 2, own: 3, rent: 6 };
 
@@ -168,7 +184,7 @@
       el.querySelectorAll(".tf-chips button").forEach(function (b) { b.classList.toggle("on", +b.getAttribute("data-s") === stop); });
       if (!stop) { mean.innerHTML = ""; return; }
       var S = STOPS[stop], f = tool.mean[stop];
-      var BEST = { 1: "debt", 2: "cushion", 3: "pace", 4: "pace", 5: "retgap", 6: "buckets" }, alt = BEST[stop] !== id ? BEST[stop] : null;
+      var alt = BEST[stop] !== id ? BEST[stop] : null;
       var line = f ? f(last) : "This number still belongs in your plan." + (alt ? " For where you are, start with <a href='calculators.html#" + alt + "'>" + T[alt].t.charAt(0).toLowerCase() + T[alt].t.slice(1) + "</a>." : "");
       mean.innerHTML = "<p><b>At your stop (" + S.n + "):</b> " + line + "</p><p class='tf-hook'>" + S.hook + "</p>" +
         "<a class='btn' href='book.html?utm_source=WEBSITE-TOOL-" + id.toUpperCase() + "&stop=" + stop + "'>Book a review</a>";
@@ -177,5 +193,5 @@
     el.querySelectorAll(".tf-chips button").forEach(function (b) { b.onclick = function () { stop = +b.getAttribute("data-s"); if (window.MB) MB.set("stop", String(stop)); stopLine(); }; });
     calc();
   }
-  window.MBT = { TOOLS: T, STOPS: STOPS, Q: Q, QN: QN, thisWeek: thisWeek, render: render };
+  window.MBT = { TOOLS: T, STOPS: STOPS, BEST: BEST, Q: Q, QN: QN, thisWeek: thisWeek, render: render, stop: startStop, JOURNEY_STOP: JOURNEY_STOP };
 })();

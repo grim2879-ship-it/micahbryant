@@ -14,3 +14,9 @@ Static site. No build step. Netlify publishes this folder on every change to `ma
 - `paths.js`: the steps for each journey. Changes rarely. A step is marked done automatically when the visitor has used its tool (see `MB.STEP` in `shared.js`).
 - `tools.js`: the quick calculator library (calculators.html). Each tool is tagged with the six stops and the quarters it fits. `weekly.js` `tool` picks the one shown on This week; without it, the quarter's list rotates. No product projections (no IUL growth or crediting rates) on the public site.
 - `news.js`: the calendar page's logic. Add `?now=2026-11-25T09:15:00-05:00` to news.html to preview it as of a given time.
+
+## Point A to point B (the ladder)
+- `ladder.js` shows the six stops ("Where are you now?") on the home page (`#start`) and at the top of Your plan. Picking a stop shows point B, three moves, one quick calculator for today, and that stop's booking line.
+- The stop text lives in `tools.js` `STOPS`: `n`, `f` (how it feels), `hook` (booking line, draft pending compliance approval), `to` (point B) and `moves`. `BEST` is the calculator for each stop.
+- A move is ticked once its tool has a saved result. Every tool's results box shows the visitor's stop and next stop.
+- The booking page reads `?stop=` (or the saved stop), shows "what we'll work on", and passes `utm_content=stop-N` plus any name and email the visitor already gave to Calendly.

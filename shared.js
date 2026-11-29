@@ -113,7 +113,7 @@
   };
   MB.progressHtml = function (skip) {
     var p = MB.progress(), miss = p.missing.filter(function (k) { return k !== skip; });
-    var h = "<div class='progress-box'><div class='pb-top'><b>Your plan: " + p.done + " of " + p.total + " parts done</b><span>" + p.pct + "%</span></div><div class='bar'><div style='width:" + Math.max(p.pct, 3) + "%'></div></div>";
+    var h = (window.MBL ? MBL.line("TOOL-" + String(skip || "").toUpperCase()) : "") + "<div class='progress-box'><div class='pb-top'><b>Your plan: " + p.done + " of " + p.total + " parts done</b><span>" + p.pct + "%</span></div><div class='bar'><div style='width:" + Math.max(p.pct, 3) + "%'></div></div>";
     if (miss.length) {
       var nx = TOOLS[miss[0]];
       h += "<p>Finish the rest so your plan shows the whole picture. Each one goes faster than the last, because your answers carry over.</p>" +

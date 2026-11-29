@@ -40,7 +40,7 @@
     <a class="brand" href="index.html">Micah Bryant <span>Financial Strategy</span></a>
     <a class="btn small nav-book" href="book.html">Book</a>
     <div class="nav-links">
-      <a href="#paths">Find your path</a>
+      <a href="#start">Start here</a>
       <a href="#free">Free tools</a>
       <a href="market.html">This week</a>
       <a href="news.html">News</a>
@@ -57,10 +57,10 @@
     <h1>A crisis can happen on any day.<br>Your <em>foundation</em> decides how hard it hits.</h1>
     <p class="lede">I help you build a foundation one bad week can't knock over, then build toward the life you want: better income, your own business, or more time. And I help you get it done, not just tell you what to do.</p>
     <div class="hero-actions">
-      <a class="btn" href="stress-test.html">Take the 3-minute stress test</a>
-      <a class="btn ghost" href="#paths">Find your path</a>
+      <a class="btn" href="#start">Where are you now? (30 seconds)</a>
+      <a class="btn ghost" href="stress-test.html">Take the 3-minute stress test</a>
     </div>
-    <p class="hero-note">Free. No account. You see your results right away.</p>
+    <p class="hero-note">Free. No account. You see your next step right away.</p>
     </div>
     <div class="demo" aria-label="Example stress test result">
       <div class="demo-card">
@@ -82,10 +82,19 @@
   </div>
 </header>
 
+<section id="start">
+  <div class="wrap">
+    <div class="eyebrow">Point A to point B</div>
+    <h2>Where are you now, and what's the next stop?</h2>
+    <p class="lede">Money gets better in stops, not leaps. Pick the one that sounds like you. You'll see the next stop, the three moves that get you there, and one thing you can do today.</p>
+    <div id="ladder" data-ladder="HOME"></div>
+  </div>
+</section>
+
 <section id="paths">
   <div class="wrap">
-    <div class="eyebrow">Find your path</div>
-    <h2>Where do you want to go?</h2>
+    <div class="eyebrow">Or go by goal</div>
+    <h2>Have something specific in mind?</h2>
     <a class="event-banner" href="life-events.html"><b>Something big changing?</b><span>Marriage, a baby, a home, a new job, caring for a parent.</span><em>Life event planner &rarr;</em></a>
 <div class="ptabs" role="tablist" aria-label="Path groups"><button type="button" role="tab" id="pt-solid" aria-controls="pp-solid" aria-selected="true" class="on">Get your finances solid<small>6</small></button><button type="button" role="tab" id="pt-earn" aria-controls="pp-earn" aria-selected="false">Change how you earn<small>6</small></button><button type="button" role="tab" id="pt-grow" aria-controls="pp-grow" aria-selected="false">Grow what you've built<small>6</small></button></div>
     <div class="paths" role="tabpanel" id="pp-solid" aria-labelledby="pt-solid">
@@ -225,6 +234,9 @@
 <script src="config.js"></script>
 <script src="main.js"></script>
 <script src="weekly.js"></script>
+<script src="shared.js"></script>
+<script src="tools.js"></script>
+<script src="ladder.js"></script>
 <script src="home.js"></script>
 </body>
 </html>
