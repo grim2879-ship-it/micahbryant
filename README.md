@@ -20,3 +20,8 @@ Static site. No build step. Netlify publishes this folder on every change to `ma
 - The stop text lives in `tools.js` `STOPS`: `n`, `f` (how it feels), `hook` (booking line, draft pending compliance approval), `to` (point B) and `moves`. `BEST` is the calculator for each stop.
 - A move is ticked once its tool has a saved result. Every tool's results box shows the visitor's stop and next stop.
 - The booking page reads `?stop=` (or the saved stop), shows "what we'll work on", and passes `utm_content=stop-N` plus any name and email the visitor already gave to Calendly.
+
+## Videos
+- `config.js` `videos`: newest first, `{ id, title, stop, short }`. They show on the home page (Watch) and This week, and a video with a `stop` appears in that stop of the ladder ("Watch first"). Only add Experior-approved videos.
+- Or set `youtubeChannelId` (starts with UC) and the newest uploads show automatically. A `videos` list takes priority.
+- `videos.js` shows a thumbnail first and loads the player on click, so pages stay fast.

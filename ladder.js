@@ -31,6 +31,7 @@
           "<div class='ld-h' style='margin-top:18px'>Rather map it together?</div>" +
           "<p class='ld-hook'>" + A.hook + "</p>" +
           "<a class='btn' href='" + bookUrl(s, from) + "'>Book a free review</a>" +
+          (function () { var v = window.MBV && MBV.forStop(s); return v ? "<a class='ld-watch' href='https://www.youtube.com/watch?v=" + v.id + "' target='_blank' rel='noopener'><img loading='lazy' alt='' src='https://i.ytimg.com/vi/" + v.id + "/mqdefault.jpg'><span><b>Watch first</b>" + v.title.replace(/[<>&"]/g, "") + "</span></a>" : ""; })() +
         "</div>" +
       "</div>";
   }
