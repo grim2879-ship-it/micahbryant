@@ -28,6 +28,7 @@
         "<div class='ld-side'>" +
           "<div class='ld-h'>Do one thing today</div>" +
           "<a class='ld-today' href='calculators.html?utm_source=WEBSITE-LADDER#" + best + "'><b>" + T[best].t + "</b><span>About a minute. No account, no email.</span></a>" +
+          "<a class='ld-q' href='journal.html'>Or answer today's question for your stop &rarr;</a>" +
           "<div class='ld-h' style='margin-top:18px'>Rather map it together?</div>" +
           "<p class='ld-hook'>" + A.hook + "</p>" +
           "<a class='btn' href='" + bookUrl(s, from) + "'>Book a free review</a>" +

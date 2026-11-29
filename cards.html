@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Money Conversation Cards | Micah Bryant</title>
+<meta name="description" content="Conversation cards for the money talks worth having: for yourself, couples and families, business owners and the self-employed.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400;1,6..72,500&family=Public+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<style>.cd-tabs{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0}
+.cd-tabs button{font:inherit;font-size:15px;font-weight:600;padding:9px 16px;border-radius:20px;border:1px solid var(--rule);background:#fff;color:var(--ink-2);cursor:pointer}
+.cd-tabs button.on{background:var(--green);color:#fff;border-color:var(--green)}
+.cd-card{position:relative;background:#fff;border:1px solid var(--rule);border-radius:18px;min-height:280px;padding:40px 36px;display:flex;flex-direction:column;justify-content:space-between;box-shadow:0 12px 30px rgba(26,29,33,.07)}
+.cd-card::before{content:"";position:absolute;inset:10px;border:1px solid var(--gold-tint);border-radius:12px;pointer-events:none}
+.cd-card small{font-size:12px;letter-spacing:.06em;text-transform:uppercase;font-weight:700;color:var(--gold-2)}
+.cd-card h2{font-size:clamp(26px,4vw,38px);line-height:1.25;margin:18px 0}
+.cd-card .cd-n{color:var(--ink-3);font-size:14px}
+.cd-nav{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px;align-items:stretch}.cd-nav .btn{display:inline-flex;align-items:center;line-height:1.3;padding:12px 22px;font-size:16px}
+.btn.quiet{background:none;color:var(--green);border:1px solid var(--rule)}
+.cd-how{margin-top:34px;background:var(--paper-2);border-radius:12px;padding:18px 22px;font-size:15px;color:var(--ink-2)}
+.cd-how ul{margin:8px 0 0;padding-left:20px}</style>
+</head>
+<body>
+<nav class="nav">
+  <div class="wrap">
+    <a class="brand" href="index.html">Micah Bryant <span>Financial Strategy</span></a>
+    <a class="btn small nav-book" href="book.html">Book</a>
+    <div class="nav-links">
+      <a href="index.html#start">Start here</a>
+      <a href="index.html#free">Free tools</a>
+      <a href="market.html">This week</a>
+      <a href="news.html">News</a>
+      <a href="my-plan.html">Your plan</a>
+      <a class="btn small" href="book.html">Book a review</a>
+    </div>
+  </div>
+</nav>
+<section style="padding-top:56px">
+  <div class="wrap" style="max-width:780px">
+    <div class="eyebrow">Conversation cards</div>
+    <h1 style="font-size:clamp(34px,5vw,52px)">The money conversations worth having.</h1>
+    <p class="lede">Pull one card over dinner, on a drive, or at your next team meeting. One question at a time, no right answers.</p>
+    <div class="cd-tabs" id="tabs" role="tablist" aria-label="Decks"></div>
+    <div class="cd-card" aria-live="polite"><small id="deck"></small><h2 id="card"></h2><span class="cd-n" id="n"></span></div>
+    <div class="cd-nav">
+      <button class="btn" id="next" type="button">Next card</button>
+      <button class="btn quiet" id="shuffle" type="button">Shuffle</button>
+      <a class="btn quiet" id="write" href="journal.html">Write about this one</a>
+    </div>
+    <div class="cd-how"><b>How to use them</b><ul>
+      <li>Take turns. The person who pulls the card answers first.</li>
+      <li>Listen to understand, not to fix. Decisions can wait for another day.</li>
+      <li>If a card opens something bigger, that's a good thing to bring to a <a href="book.html?utm_source=WEBSITE-CARDS">free review</a>.</li>
+    </ul></div>
+  </div>
+</section>
+<footer>
+  <div class="wrap">
+    <div class="cols">
+      <div>
+        <a href="stress-test.html">Stress test</a>
+        <a href="book.html">Book a review</a>
+        <a data-link="youtubeUrl" href="#">YouTube</a>
+        <a href="careers.html">Careers in financial services</a>
+      </div>
+      <div>&copy; <span id="year"></span> Micah Bryant</div>
+    </div>
+    <p class="disclosure">Micah Bryant is a licensed insurance agent (life, health, and annuities) in <span data-cfg="licensedStates">Virginia</span>, affiliated with Experior Financial Group Inc. Outside Virginia, Micah works with licensed mentors and colleagues who can help in your state. Content on this site is for educational purposes only and is not tax, legal, or investment advice.</p>
+  </div>
+</footer>
+<script src="config.js"></script>
+<script src="main.js"></script>
+<script src="shared.js"></script>
+<script src="tools.js"></script>
+<script src="ladder.js"></script>
+<script src="reflect.js"></script>
+<script>
+(function () {
+  var D = window.REFLECT.DECKS, $ = function (id) { return document.getElementById(id); };
+  var keys = Object.keys(D), q = new URLSearchParams(location.search).get("deck");
+  var deck = keys.indexOf(q) > -1 ? q : (window.MB && MB.get("cardDeck")) || "family", order = [], k = 0;
+  if (keys.indexOf(deck) < 0) deck = "family";
+  function shuffle() { order = D[deck].cards.map(function (_, i) { return i; }); for (var i = order.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = order[i]; order[i] = order[j]; order[j] = t; } k = 0; draw(); }
+  function draw() {
+    var c = D[deck].cards[order[k]];
+    $("deck").textContent = D[deck].n; $("card").textContent = c; $("n").textContent = "Card " + (k + 1) + " of " + order.length;
+    $("write").href = "journal.html?q=" + encodeURIComponent(c);
+    $("tabs").innerHTML = keys.map(function (x) { return "<button type='button' role='tab' aria-selected='" + (x === deck) + "' class='" + (x === deck ? "on" : "") + "' data-d='" + x + "'>" + D[x].n + "</button>"; }).join("");
+    $("tabs").querySelectorAll("button").forEach(function (b) { b.onclick = function () { deck = b.getAttribute("data-d"); if (window.MB) MB.set("cardDeck", deck); shuffle(); }; });
+  }
+  $("next").onclick = function () { k = (k + 1) % order.length; draw(); };
+  $("shuffle").onclick = shuffle;
+  shuffle();
+})();
+</script>
+</body>
+</html>

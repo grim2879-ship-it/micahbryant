@@ -25,3 +25,8 @@ Static site. No build step. Netlify publishes this folder on every change to `ma
 - `config.js` `videos`: newest first, `{ id, title, stop, short }`. They show on the home page (Watch) and This week, and a video with a `stop` appears in that stop of the ladder ("Watch first"). Only add Experior-approved videos.
 - Or set `youtubeChannelId` (starts with UC) and the newest uploads show automatically. A `videos` list takes priority.
 - `videos.js` shows a thumbnail first and loads the player on click, so pages stay fast.
+
+## Reflect: money journal and conversation cards
+- `reflect.js` holds the journal prompts (by stop) and the four card decks. Questions only: no advice, no products.
+- `journal.html`: one question a day for the visitor's stop. Entries stay in the visitor's browser and are never sent anywhere.
+- `cards.html`: decks for just me, couples and family, business owners, and the self-employed. "Write about this one" opens the journal with that card.

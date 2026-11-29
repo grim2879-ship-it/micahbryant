@@ -134,6 +134,16 @@
       mean: { 1: function () { return "If debt is growing, the refund on the highest rate usually does the most."; },
         2: function () { return "If you have less than a month of cushion, start there. Debt payoff is easier with a floor under you."; } } },
 
+    power: { t: "Are you actually earning more?", short: "A raise only counts if it beats what prices did. Two percentages show what your pay really buys now.",
+      stops: [1, 2, 3], q: [1, 4], who: ["employee", "self", "owner"], full: ["money-plan.html", "Give every dollar a job"],
+      inputs: [["inc", "Your yearly income before the raise", 50000, "$"], ["raise", "Your raise", 3, "%"], ["prices", "How much your costs went up", 4, "%"]],
+      calc: function (v) { var now = v.inc * (1 + v.raise / 100), real = now / (1 + v.prices / 100), ch = v.inc ? (real / v.inc - 1) * 100 : 0;
+        return { big: [["New paycheck, per year", usd(now)], ["What it buys in last year's dollars", usd(real)]],
+          note: (ch < -0.05 ? "Your buying power went down about " + pct(-ch) + ", even with the raise." : ch > 0.05 ? "Your buying power went up about " + pct(ch) + "." : "Your buying power stayed about the same.") + " A simple illustration before taxes. Use your own costs: rent, groceries, insurance, childcare.", r: { ch: ch } }; },
+      mean: { 1: function (r) { return r.ch < 0 ? "If your raise didn't keep up, the month feels tighter even though the number went up. Seeing where the month goes is the first fix." : "Decide where the extra goes before it disappears into the month."; },
+        2: function (r) { return r.ch < 0 ? "Your cushion buys less than it did. Check that it still covers three months at today's prices." : "Move part of the raise into your cushion before your lifestyle catches up."; },
+        3: function (r) { return "Your plan's numbers were set at old prices. Update them once a year so the goals stay real."; } } },
+
     pace: { t: "Your mid-year check: are you on pace?", short: "One goal, where you are, and what it takes from here.",
       stops: [3, 4], q: [2], who: ["employee", "self", "owner", "retired"], full: ["money-plan.html", "Give every dollar a job"],
       inputs: [["goal", "Goal amount", 10000, "$"], ["have", "Saved so far", 3500, "$"], ["mo", "Months left", 6, "n"], ["now", "You put in each month now", 800, "$"]],

@@ -922,3 +922,4 @@ input[type=range] { width: 100%; accent-color: var(--green); }
 .ld-watch b { display: block; font-size: 14px; }
 /* until there's a headshot, the photo box stays small on phones */
 @media (max-width: 760px) { .about .portrait { width: 120px; font-size: 36px; } }
+.ld-q { display: inline-block; margin-top: 8px; font-size: 14px; font-weight: 600; }

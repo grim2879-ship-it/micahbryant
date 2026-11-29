@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Money Journal | Micah Bryant</title>
+<meta name="description" content="One reflective question a day about your money, matched to where you are. Private: entries stay on your device.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400;1,6..72,500&family=Public+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<style>.jr-q{background:#fff;border:1px solid var(--rule);border-left:4px solid var(--gold);border-radius:12px;padding:22px 24px;margin:8px 0 16px}
+.jr-q small{font-size:12px;letter-spacing:.06em;text-transform:uppercase;font-weight:700;color:var(--gold-2)}
+.jr-q h2{font-size:clamp(24px,3.4vw,32px);margin:8px 0 0;line-height:1.25}
+.jr-txt{width:100%;min-height:180px;font:inherit;font-size:17px;line-height:1.6;padding:16px;border:1px solid var(--rule);border-radius:10px;background:#fff;resize:vertical}
+.jr-txt:focus{outline:2px solid var(--green);border-color:transparent}
+.jr-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:12px 0 4px}
+.jr-saved{color:var(--green);font-size:14px;font-weight:600}
+.jr-list{margin-top:36px}.jr-entry{border-top:1px solid var(--rule);padding:16px 0}
+.jr-entry small{color:var(--ink-3);font-size:13px}.jr-entry b{display:block;margin:4px 0 6px;font-family:var(--serif);font-size:19px;font-weight:500}
+.jr-entry p{margin:0;white-space:pre-wrap;color:var(--ink-2)}.jr-entry button{background:none;border:0;padding:0;color:var(--ink-3);font:inherit;font-size:13px;text-decoration:underline;cursor:pointer;margin-top:6px}
+.btn.quiet{background:none;color:var(--green);border:1px solid var(--rule)}
+@media print{.nav,footer,.jr-row,.jr-q,.jr-txt,.jr-intro,.ld-line,.jr-entry button{display:none!important}}</style>
+</head>
+<body>
+<nav class="nav">
+  <div class="wrap">
+    <a class="brand" href="index.html">Micah Bryant <span>Financial Strategy</span></a>
+    <a class="btn small nav-book" href="book.html">Book</a>
+    <div class="nav-links">
+      <a href="index.html#start">Start here</a>
+      <a href="index.html#free">Free tools</a>
+      <a href="market.html">This week</a>
+      <a href="news.html">News</a>
+      <a href="my-plan.html">Your plan</a>
+      <a class="btn small" href="book.html">Book a review</a>
+    </div>
+  </div>
+</nav>
+<section style="padding-top:56px">
+  <div class="wrap" style="max-width:780px">
+    <div class="eyebrow">Money journal</div>
+    <h1 style="font-size:clamp(34px,5vw,52px)">One question a day about your money.</h1>
+    <p class="lede jr-intro">Most money tools track what you spent. This one helps you notice why. Two minutes, no right answers. What you write stays on this device: nobody sees it, including me.</p>
+    <div id="stopline"></div>
+    <div class="jr-q"><small id="qlabel">Today's question</small><h2 id="q"></h2></div>
+    <label for="a" class="sr-only" style="position:absolute;left:-9999px">Your answer</label>
+    <textarea id="a" class="jr-txt" placeholder="Write whatever comes up. A sentence is enough."></textarea>
+    <div class="jr-row">
+      <button class="btn" id="save" type="button">Save to my journal</button>
+      <button class="btn quiet" id="another" type="button">Different question</button>
+      <span class="jr-saved" id="saved" aria-live="polite"></span>
+    </div>
+    <div class="jr-list" id="list"></div>
+    <p class="muted" style="font-size:14px;margin-top:28px">Want to talk through what came up? <a href="book.html?utm_source=WEBSITE-JOURNAL">Book a free review</a>, or try the <a href="cards.html">conversation cards</a> with someone you share money with.</p>
+  </div>
+</section>
+<footer>
+  <div class="wrap">
+    <div class="cols">
+      <div>
+        <a href="stress-test.html">Stress test</a>
+        <a href="book.html">Book a review</a>
+        <a data-link="youtubeUrl" href="#">YouTube</a>
+        <a href="careers.html">Careers in financial services</a>
+      </div>
+      <div>&copy; <span id="year"></span> Micah Bryant</div>
+    </div>
+    <p class="disclosure">Micah Bryant is a licensed insurance agent (life, health, and annuities) in <span data-cfg="licensedStates">Virginia</span>, affiliated with Experior Financial Group Inc. Outside Virginia, Micah works with licensed mentors and colleagues who can help in your state. Content on this site is for educational purposes only and is not tax, legal, or investment advice.</p>
+  </div>
+</footer>
+<script src="config.js"></script>
+<script src="main.js"></script>
+<script src="shared.js"></script>
+<script src="tools.js"></script>
+<script src="ladder.js"></script>
+<script src="reflect.js"></script>
+<script>
+(function () {
+  var KEY = "mb_journal_v1", R = window.REFLECT, $ = function (id) { return document.getElementById(id); };
+  var load = function () { try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch (e) { return []; } };
+  var store = function (l) { try { localStorage.setItem(KEY, JSON.stringify(l)); } catch (e) {} };
+  var esc = function (t) { return String(t).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
+  var stop = window.MBT ? MBT.stop() : 0, S = window.MBT && MBT.STOPS;
+  // Questions for their stop first, then the general ones. A question from a card link (?q=) comes first.
+  var pool = (R.PROMPTS[stop] || []).concat(R.PROMPTS[0]);
+  var day = Math.floor(Date.now() / 864e5), i = day % pool.length;
+  var fromCard = new URLSearchParams(location.search).get("q");
+  function show(q, label) { $("q").textContent = q; $("qlabel").textContent = label; $("saved").textContent = ""; }
+  if (fromCard && fromCard.length < 300) show(fromCard, "From the conversation cards");
+  else show(pool[i], stop && S ? "Today's question \u00b7 " + S[stop].n : "Today's question");
+  $("stopline").innerHTML = window.MBL ? MBL.line("JOURNAL") : "";
+  $("another").onclick = function () { i = (i + 1) % pool.length; show(pool[i], stop && S ? "Another question \u00b7 " + S[stop].n : "Another question"); $("a").focus(); };
+  $("save").onclick = function () {
+    var a = $("a").value.trim(); if (!a) { $("saved").textContent = "Write a few words first."; return; }
+    var l = load(); l.unshift({ at: new Date().toISOString(), stop: stop, q: $("q").textContent, a: a }); store(l.slice(0, 200));
+    $("a").value = ""; $("saved").textContent = "Saved."; draw();
+    if (window.MB) MB.saveResult("journal", { title: "Money journal", headline: l.length + " entr" + (l.length === 1 ? "y" : "ies") + " (kept private on this device)", lines: [] });
+  };
+  function draw() {
+    var l = load();
+    $("list").innerHTML = l.length ? "<h3 style='font-size:22px;margin:0 0 4px'>Your entries</h3><p class='muted' style='font-size:14px;margin:0 0 8px'>Saved on this device only. <a href='#' id='print'>Print or save as PDF</a></p>" +
+      l.map(function (e, k) { return "<div class='jr-entry'><small>" + new Date(e.at).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric" }) + "</small><b>" + esc(e.q) + "</b><p>" + esc(e.a) + "</p><button type='button' data-k='" + k + "'>Delete</button></div>"; }).join("") : "";
+    $("list").querySelectorAll("[data-k]").forEach(function (b) { b.onclick = function () { if (!confirm("Delete this entry?")) return; var l = load(); l.splice(+b.getAttribute("data-k"), 1); store(l); draw(); }; });
+    var p = $("print"); if (p) p.onclick = function (e) { e.preventDefault(); print(); };
+  }
+  draw();
+})();
+</script>
+</body>
+</html>
