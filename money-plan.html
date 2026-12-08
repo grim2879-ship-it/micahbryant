@@ -144,6 +144,7 @@
   var pctf = function (v) { return (v * 100).toFixed(1).replace(/\.0$/, "") + "%"; };
   var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
 
+  if (MB.get("g1s") === undefined && MB.get("cashSaved")) MB.set("g1s", MB.get("cashSaved")); // show the cash already entered elsewhere
   MB.bind({ pay: "takeHome", ess: "essentials", debt: "debtPay", prot: "protection", save: "monthlySaving", life: "lifestyle", g1n: "g1n", g1a: "g1a", g1y: "g1y", g1s: "g1s", g2n: "g2n", g2a: "g2a", g2y: "g2y", g2s: "g2s", g3n: "g3n", g3a: "g3a", g3y: "g3y", g3s: "g3s" });
   var JOBS = [["ess", "Essentials", "j1"], ["debt", "Debt", "j2"], ["prot", "Protection", "j3"], ["save", "Saving & investing", "j4"], ["life", "Lifestyle", "j5"]];
 
@@ -205,9 +206,9 @@
     t += "<div class='nt-row'><span>Currently going to saving, plus money with no job</span><span></span><span><b>" + usd(available) + "</b></span></div>";
     $("needs").innerHTML = t;
 
-    MB.set("monthlySpend", String(vals.ess + vals.debt + vals.prot + vals.life));
+    if (["essentials", "debtPay", "protection", "lifestyle"].some(function (k) { return MB.get(k) !== undefined; })) MB.set("monthlySpend", String(vals.ess + vals.debt + vals.prot + vals.life));
     MB.set("monthlySaving", String(vals.save)); MB.set("takeHome", String(pay));
-    if (/emergency/i.test($("g1n").value)) MB.set("cashSaved", String(num("g1s")));
+    if (/emergency/i.test($("g1n").value) && MB.get("g1s") !== undefined) MB.set("cashSaved", String(num("g1s")));
     var gl = gs.filter(function (g) { return g.amt; }).map(function (g) { return g.name + ": " + usd(g.need) + "/mo for " + g.years + " yrs (" + usd(g.amt) + " in today's dollars)"; });
     MB.saveResult("moneyplan", { title: "What job your money needs to do", url: "money-plan.html", ef: /emergency/i.test($("g1n").value) ? { target: num("g1a"), saved: num("g1s") } : null, m: { v: Math.round(gap), l: "Monthly gap to your goals", b: "down", f: "$" }, pct: need > 0 ? Math.min(100, Math.round(available / need * 100)) : 100,
       headline: gap <= 0 ? "Your goals are on track, with " + usd(-gap) + " a month to spare." : "You're " + usd(gap) + " a month short of your goals.",

@@ -170,7 +170,7 @@
     $("who").innerHTML = "<div class='who-own'><div class='lv-name'>What Micah handles</div>" + mine.map(row).join("") + "<ul><li>Organizing the plan and checkpoints</li><li>Protecting your household during the move</li><li>Getting you ready for each professional: what to bring, what to ask, and joining the meeting if you want</li><li>Tracking progress and checking in</li></ul></div>" +
       (theirs.length ? "<div class='who-co'><div class='lv-name'>Who Micah helps you prepare for</div>" + theirs.map(row).join("") + "</div>" : "");
 
-    MB.set("monthlySpend", MB.get("monthlySpend") || String(ess));
+    if (MB.get("essentials") !== undefined) MB.set("monthlySpend", MB.get("monthlySpend") || String(ess));
     MB.saveResult("transition", { title: "Your next income", url: "income-transition.html",
       m: { v: Math.round(progress * 100), l: "Progress toward your new income", b: "up", f: "%" }, pct: Math.round(progress * 100), goal: goalInc, target: replacing ? target : Math.max(incGap, 0), replacing: replacing, now: nowInc, ess: ess, cp1: cp[0].num,
       headline: M.t + ": " + (incGap >= 0 ? "+" : "") + usd(incGap) + "/mo in about " + yrs + " year" + (yrs === 1 ? "" : "s") + ".",
