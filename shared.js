@@ -7,8 +7,12 @@
   var data = load(); data.profile = data.profile || {}; data.results = data.results || {};
 
   var MB = window.MB = {};
+  // Opening a calculator must not store its placeholder numbers as if they were the visitor's answers.
+  // Results and calculated shared numbers are saved only after a real user action on the page.
+  var touched = false, DERIVED = { monthlySpend: 1, monthlySaving: 1, takeHome: 1, cashSaved: 1, indepNumber: 1, indepYears: 1, debtPay: 1 };
+  ["input", "change", "click", "submit"].forEach(function (t) { document.addEventListener(t, function (e) { if (e.isTrusted) touched = true; }, true); });
   MB.get = function (k) { return data.profile[k]; };
-  MB.set = function (k, v) { data.profile[k] = v; store(data); };
+  MB.set = function (k, v) { if (!touched && DERIVED[k]) return; data.profile[k] = v; store(data); };
 
   // bind({ inputId: "profileKey" }) — fill inputs from earlier answers, remember new ones
   MB.bind = function (map) {
@@ -21,9 +25,11 @@
   };
 
   // saveResult("dime", { title, headline, lines: [], url })
-  MB.saveResult = function (id, r) { r.at = new Date().toISOString(); data.results[id] = r; store(data); };
+  MB.saveResult = function (id, r) { if (!touched) return; r.at = new Date().toISOString(); data.results[id] = r; store(data); };
   MB.results = function () { return data.results; };
-  MB.clear = function () { data = { profile: {}, results: {} }; store(data); };
+  MB.clear = function () { data = { profile: {}, results: {} }; store(data); try { localStorage.removeItem("mb_plan_v1_bak"); } catch (e) {} };
+  // Test mode: ?mbtest=1, localStorage mb_dry=1 or SITE_CONFIG.dryRun. Nothing leaves the browser; payloads go to window.MB_SENT.
+  MB.dryRun = function () { try { return (window.SITE_CONFIG || {}).dryRun === true || /[?&]mbtest=1/.test(location.search) || localStorage.getItem("mb_dry") === "1"; } catch (e) { return false; } };
 
   MB.summaryText = function (ids) {
     var out = [];
@@ -41,6 +47,7 @@
 
   // Sends to Micah (Netlify Forms, emailed to him) and to the client (MailerLite automation)
   MB.send = function (p) {
+    if (MB.dryRun()) { (window.MB_SENT = window.MB_SENT || []).push(p); return Promise.resolve(["dryrun"]); }
     var cfg = window.SITE_CONFIG || {}, ml = cfg.mailerlite || {}, jobs = [];
     if (p.share) {
       jobs.push(fetch("/", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" },
@@ -113,7 +120,7 @@
   };
   MB.progressHtml = function (skip) {
     var p = MB.progress(), miss = p.missing.filter(function (k) { return k !== skip; });
-    var h = "<div class='progress-box'><div class='pb-top'><b>Your plan: " + p.done + " of " + p.total + " parts done</b><span>" + p.pct + "%</span></div><div class='bar'><div style='width:" + Math.max(p.pct, 3) + "%'></div></div>";
+    var h = (window.MBL ? MBL.line("TOOL-" + String(skip || "").toUpperCase()) : "") + "<div class='progress-box'><div class='pb-top'><b>Your plan: " + p.done + " of " + p.total + " parts done</b><span>" + p.pct + "%</span></div><div class='bar'><div style='width:" + Math.max(p.pct, 3) + "%'></div></div>";
     if (miss.length) {
       var nx = TOOLS[miss[0]];
       h += "<p>Finish the rest so your plan shows the whole picture. Each one goes faster than the last, because your answers carry over.</p>" +
@@ -262,8 +269,8 @@
       "<div class='field'><label>Email</label><input name='email' type='email' autocomplete='email'></div>" +
       "<div class='field'><label>Phone (optional)</label><input name='phone' type='tel' autocomplete='tel'></div></div>" +
       (others ? "<label class='checkline'><input type='checkbox' name='all' checked> " + (toolId === "plan" ? "Include all my results (" + others + ")" : "Include my results from the other tools (" + others + ")") + "</label>" : "") +
-      "<label class='checkline'><input type='checkbox' name='share' checked> Also send to Micah Bryant so he can review it with me</label>" +
-      "<div class='field' style='max-width:360px'><label>Check-in reminders</label><select name='checkin'><option value='monthly'>Monthly: keep me on track</option><option value='quarterly'>Every 3 months</option><option value=''>No reminders</option></select></div>" +
+      "<fieldset class='sb-share'><legend>Sharing with Micah (optional)</legend><label class='checkline'><input type='checkbox' name='share'> Yes, send my name, email, phone and the results below to Micah Bryant so he can review them with me</label><details class='sb-prev'><summary>Preview exactly what would be shared</summary><pre class='sb-pre' aria-live='polite'></pre></details><p class='fine'>Not checked means nothing goes to Micah. You can change your mind any time before you press send.</p></fieldset>" +
+      "<div class='field' style='max-width:360px'><label>Email reminders (separate from sharing)</label><select name='checkin'><option value=''>No reminders</option><option value='monthly'>Monthly: keep me on track</option><option value='quarterly'>Every 3 months</option></select></div>" +
       "<div class='err'></div><button class='btn' type='submit'>Email my " + (complete ? "plan" : "results so far") + "</button>" +
       "<p class='fine'>Your results are emailed to you and, if checked, to Micah. Reminders bring you back to update your plan; unsubscribe anytime. Your information is never sold.</p></form>";
     box.className = "sendbox";
@@ -273,6 +280,9 @@
     var f = box.querySelector("form"), err = box.querySelector(".err");
     ["name", "email", "phone"].forEach(function (n) { if (data.profile["c_" + n]) f[n].value = data.profile["c_" + n]; });
     if (data.profile.c_checkin !== undefined) f.checkin.value = data.profile.c_checkin;
+    var build = function () { var ids = f.all && f.all.checked ? null : [toolId]; return (MB.changesText() ? "WHAT CHANGED\n" + MB.changesText() + "\n\n" : "") + MB.summaryText(ids); };
+    var pv = box.querySelector(".sb-pre"), fill = function () { pv.textContent = "Name: " + f.name.value + "\nEmail: " + f.email.value + "\nPhone: " + f.phone.value + "\nPage source: " + (window.MB_SOURCE || "WEBSITE") + "\n\n" + (build() || "(no results yet)"); };
+    f.addEventListener("input", fill); f.addEventListener("change", fill); fill();
     f.addEventListener("submit", function (e) {
       e.preventDefault();
       var name = f.name.value.trim(), email = f.email.value.trim(), phone = f.phone.value.trim();
@@ -280,9 +290,12 @@
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { err.textContent = "Please enter a valid email."; return; }
       MB.set("c_name", name); MB.set("c_email", email); MB.set("c_phone", phone); MB.set("c_checkin", f.checkin.value);
       var ids = f.all && f.all.checked ? null : [toolId];
+      var mlOk = !!((window.SITE_CONFIG || {}).mailerlite || {}).accountId;
+      if (!f.share.checked && !mlOk && !MB.dryRun()) { err.innerHTML = "Emailing a copy to yourself isn't switched on yet. <a href='my-plan.html'>Print or save your plan</a>, or tick the box to send it to Micah."; return; }
       err.textContent = ""; var btn = f.querySelector("button"), btnText = btn.textContent; btn.disabled = true; btn.textContent = "Sending...";
-      MB.send({ name: name, email: email, phone: phone, tool: label, summary: (MB.changesText() ? "WHAT CHANGED\n" + MB.changesText() + "\n\n" : "") + MB.summaryText(ids), changes: MB.changesText(), share: f.share.checked, checkin: f.checkin.value })
+      MB.send({ name: name, email: email, phone: phone, tool: label, summary: (f.share.checked ? "SHARING CONSENT: opted in " + new Date().toISOString() + "\n\n" : "") + build(), changes: MB.changesText(), share: f.share.checked, checkin: f.checkin.value })
         .then(function (ok) {
+          if (ok.indexOf("dryrun") !== -1) { f.outerHTML = "<div class='flag'><b>Test mode.</b> Nothing was sent.</div>"; return; }
           MB.checkin();
           f.outerHTML = "<div class='flag good'><b>Sent.</b> " +
             (ok.indexOf("client") !== -1 ? "Check your inbox in a few minutes. " : "") +
@@ -297,4 +310,39 @@
     });
   };
 
+})();
+
+// ---- Connections between the weekly news, the paths and the tools ----
+(function () {
+  var MB = window.MB; if (!MB) return;
+  // Which saved tool result answers a path step, by the step's link
+  MB.STEP = { "stress-test.html": "stress", "retirement-accounts.html": "retire", "dime-calculator.html": "dime",
+    "independence-number.html": "independence", "money-plan.html": "moneyplan", "debt-freedom.html": "debt",
+    "life-events.html": "events", "income-transition.html": "transition", "business-exposure.html": "business" };
+  MB.stepResult = function (link) { var id = MB.STEP[String(link).split(/[?#]/)[0]]; return id ? MB.results()[id] || null : null; };
+  // Turns tool names mentioned in weekly notes into links (first mention of each, once per note)
+  var LINKS = [
+    [/Independence Number/i, "independence-number.html"],
+    [/(full )?employer match/i, "retirement-accounts.html"],
+    [/stress test/i, "stress-test.html"],
+    [/(emergency |your |a )?cushion/i, "stress-test.html"],
+    [/(what (a|each) (one-point|half-point) change does to your payment|your payment)/i, "calculators.html#rate"],
+    [/beneficiar(y|ies)/i, "life-events.html"],
+    [/life insurance|coverage sized/i, "dime-calculator.html"],
+    [/credit cards|variable-rate debt/i, "debt-freedom.html"],
+    [/annuit(y|ies)/i, "retirement-accounts.html"],
+    [/every dollar a job|your budget/i, "money-plan.html"]
+  ];
+  MB.linkify = function (text) {
+    var out = String(text), used = {};
+    LINKS.forEach(function (L) {
+      if (used[L[1]]) return;
+      var m = out.match(L[0]); if (!m) return;
+      var at = out.indexOf(m[0]);
+      if (out.lastIndexOf("<a ", at) > out.lastIndexOf("</a>", at)) return; // already inside a link
+      used[L[1]] = 1;
+      out = out.slice(0, at) + "<a href='" + L[1] + "'>" + m[0] + "</a>" + out.slice(at + m[0].length);
+    });
+    return out;
+  };
 })();
