@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Micah Bryant | Financial Strategy</title>
-<meta name="description" content="Financial strategy for business owners, 1099 professionals, and families. Find where your finances are fragile, then fix it in the right order.">
+<meta name="description" content="Financial strategy for business owners, 1099 professionals, and families. Explore ways to free up money, reach your goals sooner, and protect your progress.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400;1,6..72,500&family=Public+Sans:wght@400;600;700&display=swap" rel="stylesheet">
@@ -54,34 +54,42 @@
   <div class="wrap hero-grid">
     <div class="hero-copy">
     <div class="eyebrow">For business owners, 1099 pros &amp; families</div>
-    <h1>A crisis can happen on any day.<br>Your <em>foundation</em> decides how hard it hits.</h1>
-    <p class="lede">I help you build a foundation one bad week can't knock over, then build toward the life you want: better income, your own business, or more time. And I help you get it done, not just tell you what to do.</p>
+    <h1>How much sooner could you reach your <em>next goal?</em></h1>
+    <p class="lede">Whether you're saving for a home, building a business, or buying yourself more time, start with the money and resources you already have. See what a little more room each month could change.</p>
     <div class="hero-actions">
-      <a class="btn" href="#start">Where are you now? (30 seconds)</a>
-      <a class="btn ghost" href="stress-test.html">Take the 3-minute stress test</a>
+      <a class="btn" href="#goal">Try the goal calculator</a>
+      <a class="btn ghost" href="#start">Find your next step</a>
     </div>
     <p class="hero-note">Free. No account. You see your next step right away.</p>
     </div>
-    <div class="demo" aria-label="Example stress test result">
+    <div class="demo" id="goal">
       <div class="demo-card">
-        <div class="demo-top"><span class="demo-tag">Example result</span><span class="demo-tool">One Bad Tuesday stress test</span></div>
-        <div class="gauge" data-score="62">
-          <svg viewBox="0 0 200 112" aria-hidden="true"><path class="g-bg" d="M14 100 A86 86 0 0 1 186 100" pathLength="100"/><path class="g-fg" d="M14 100 A86 86 0 0 1 186 100" pathLength="100"/></svg>
-          <div class="g-num"><b data-count="62">62</b><span>Resilience score</span></div>
-        </div>
-        <div class="demo-big"><b data-count="7">7</b> weeks of breathing room</div>
-        <div class="demo-fix">
-          <div class="demo-h">Fix first</div>
-          <div class="demo-row"><i class="dot red"></i>Cash covers 7 weeks, not 3 months</div>
-          <div class="demo-row"><i class="dot amber"></i>Income stops if you can't work</div>
-          <div class="demo-row"><i class="dot green"></i>Debt payments are manageable</div>
-        </div>
+        <h2 style="font-size:24px">Compare two savings timelines</h2>
+        <form id="goal-form">
+          <p><label>Amount left to save ($)<br><input name="target" type="number" min="1" max="100000000" step="1" value="10000" required></label></p>
+          <p><label>What you can save each month ($)<br><input name="monthly" type="number" min="0" max="100000000" step="1" value="250" required></label></p>
+          <p><label>Extra room you could free up each month ($)<br><input name="extra" type="number" min="0" max="100000000" step="1" value="250" required></label></p>
+          <button class="btn small" type="submit">Compare timelines</button>
+          <p id="goal-result" role="status">At $250 a month: 40 months. At $500 a month: 20 months. Difference: 20 months sooner.</p>
+        </form>
+        <p class="muted">Illustration assumes steady monthly savings, with no borrowing or investment returns.</p>
       </div>
-      <div class="demo-note">Yours takes about 3 minutes, with your own numbers.</div>
     </div>
   </div>
 </header>
 
+<section>
+  <div class="wrap">
+    <h2>Find room in your monthly budget</h2>
+    <p>Review recurring bills you can renegotiate, share costs where it works for everyone, or look for community resources and public benefits you qualify for. Count recurring savings only once, after any added costs.</p>
+    <div class="hero-actions">
+      <a class="btn ghost" href="money-plan.html">Review your budget</a>
+      <a class="btn ghost" href="my-plan.html">Open My Plan</a>
+      <a class="btn ghost" href="stress-test.html">Stress-test your progress</a>
+      <a class="btn" href="book.html?utm_source=WEBSITE-GOAL">Book a financial strategy review</a>
+    </div>
+  </div>
+</section>
 <section id="start">
   <div class="wrap">
     <div class="eyebrow">Point A to point B</div>
@@ -247,5 +255,24 @@
 <script src="videos.js"></script>
 <script src="ladder.js"></script>
 <script src="home.js"></script>
+<script>
+document.getElementById("goal-form").addEventListener("submit", function (event) {
+  event.preventDefault();
+  const amounts = new FormData(event.currentTarget);
+  const target = Number(amounts.get("target"));
+  const monthly = Number(amounts.get("monthly"));
+  const improved = monthly + Number(amounts.get("extra"));
+  const before = monthly > 0 ? Math.ceil(target / monthly) : null;
+  const after = improved > 0 ? Math.ceil(target / improved) : null;
+  const months = count => count === null ? "no timeline at $0/month" : count + (count === 1 ? " month" : " months");
+  const money = amount => "$" + amount.toLocaleString("en-US");
+  const difference = before !== null && after !== null && before > after
+    ? " Difference: " + months(before - after) + " sooner."
+    : "";
+  document.getElementById("goal-result").textContent =
+    "At " + money(monthly) + " a month: " + months(before) +
+    ". At " + money(improved) + " a month: " + months(after) + "." + difference;
+});
+</script>
 </body>
 </html>
