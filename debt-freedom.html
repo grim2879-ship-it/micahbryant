@@ -39,7 +39,7 @@
     <div class="step-label">Step 1 &middot; What you owe</div>
     <div class="debt-head"><span>Debt</span><span>Balance</span><span>Interest rate</span><span>Minimum payment</span><span></span></div>
     <div id="rows"></div>
-    <small class="muted" id="exNote">Grey rows are examples. Type over them or remove them; only rows you edit are saved.</small>
+    <small class="muted" id="exNote" aria-live="polite"></small>
     <button class="linkbtn" id="add" type="button">+ Add another debt</button>
     <p class="fine">Leave out a leased car unless you plan to buy it. Leave out your mortgage; that's part of the bigger plan.</p>
   </div>
@@ -143,14 +143,18 @@
     var extra = n($("extra").value);
     // Example rows are never saved as the visitor's debts; a row becomes theirs once they edit it.
     MB.set("debts", JSON.stringify(debts.filter(function (d) { return !d.ex; }).map(function (d) { return { name: d.name, bal: d.bal, rate: d.rate, min: d.min }; }))); MB.set("debtExtra", $("extra").value); MB.set("debtMethod", method);
+    // Example rows and the visitor's rows are never mixed. With any row of their own, only their rows are calculated;
+    // with none, the example is shown and labelled, and nothing is saved as their result.
+    var mine = debts.filter(function (d) { return !d.ex; }), isEx = !mine.some(function (d) { return n(d.bal) > 0; }), list = isEx ? debts : mine;
+    $("exNote").textContent = isEx ? "Showing an example. Grey rows are examples; type over them or remove them. Only rows you edit are saved." : (mine.length < debts.length ? "Calculating only the rows you entered. Grey example rows are ignored; remove them when you're ready." : "");
     $("methodNote").textContent = method === "snow" ? "Quick wins first. Each payoff frees up money for the next one." : "Saves the most interest. Wins come slower.";
-    var plan = simulate(debts, extra, method === "snow" ? snow : aval);
-    var base = simulate(debts, 0, snow);
-    var totalBal = debts.reduce(function (s, d) { return s + n(d.bal); }, 0), mins = debts.reduce(function (s, d) { return s + n(d.min); }, 0);
-    MB.set("debtPay", String(Math.round(mins + extra)));
+    var plan = simulate(list, extra, method === "snow" ? snow : aval);
+    var base = simulate(list, 0, snow);
+    var totalBal = list.reduce(function (s, d) { return s + n(d.bal); }, 0), mins = list.reduce(function (s, d) { return s + n(d.min); }, 0);
+    if (!isEx) MB.set("debtPay", String(Math.round(mins + extra)));
     if (!plan.ds.length) { $("when").textContent = "Now"; $("whensub").textContent = "Add a debt above to see your plan."; $("compare").innerHTML = ""; $("order").innerHTML = ""; $("roll").textContent = ""; return; }
     if (plan.stuck) { $("when").textContent = "50+ yrs"; $("whensub").textContent = "These payments don't keep up with the interest. A payment needs to rise, or a rate needs to come down."; }
-    else { $("when").textContent = span(plan.months); $("whensub").textContent = "Debt-free around " + when(plan.months) + ", paying " + usd(mins + extra) + " a month toward " + usd(totalBal) + " of debt."; }
+    else { $("when").textContent = span(plan.months); $("whensub").textContent = (isEx ? "Example: " : "") + "Debt-free around " + when(plan.months) + ", paying " + usd(mins + extra) + " a month toward " + usd(totalBal) + " of debt."; }
     var saved = base.interest - plan.interest, faster = base.months - plan.months;
     $("compare").innerHTML = "<div class='out-label'>Compared with minimums only</div><div class='pc-num'>" + (base.stuck ? "Never paid off" : usd(Math.max(saved, 0)) + " saved") + "</div><p>" +
       (base.stuck ? "Minimum payments alone wouldn't pay these off." : "Minimums alone would take " + span(base.months) + " and cost " + usd(base.interest) + " in interest. Your plan" + (faster > 0 ? " finishes " + span(faster) + " sooner and" : "") + " costs " + usd(plan.interest) + ".") + "</p>";
@@ -159,7 +163,7 @@
       return "<div class='nt-row'><span><small>#" + (i + 1) + "</small>" + esc(d.name) + "</span><span>" + (d.paidAt ? span(d.paidAt) : "&mdash;") + "</span><span><b>" + (d.paidAt ? when(d.paidAt) : "&mdash;") + "</b></span></div>";
     }).join("");
     $("roll").innerHTML = "<b>How it works:</b> pay the minimum on everything, and put the extra " + usd(extra) + " toward <b>" + esc(rows[0].name) + "</b>. When it's paid off, roll its whole payment into the next one. Each payoff makes the next one faster.";
-    MB.saveResult("debt", { title: "Debt freedom planner", url: "debt-freedom.html", m: { v: Math.round(totalBal), l: "Total debt", b: "down", f: "$" }, months: plan.stuck ? null : plan.months, pay: mins + extra, rate: totalBal ? debts.reduce(function (a, d) { return a + n(d.bal) * n(d.rate); }, 0) / totalBal : 0,
+    if (!isEx) MB.saveResult("debt", { title: "Debt freedom planner", url: "debt-freedom.html", m: { v: Math.round(totalBal), l: "Total debt", b: "down", f: "$" }, months: plan.stuck ? null : plan.months, pay: mins + extra, rate: totalBal ? list.reduce(function (a, d) { return a + n(d.bal) * n(d.rate); }, 0) / totalBal : 0,
       headline: plan.stuck ? "Current payments don't keep up with the interest." : "Debt-free in about " + span(plan.months) + " (" + when(plan.months) + ").",
       lines: ["Total debt " + usd(totalBal) + "; paying " + usd(mins + extra) + "/mo (" + usd(extra) + " extra)", base.stuck ? "Minimums alone would never pay it off" : "Saves about " + usd(Math.max(saved, 0)) + " in interest vs. minimums", "Order: " + rows.map(function (d) { return d.name; }).join(", ")] });
   }
