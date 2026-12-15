@@ -118,6 +118,8 @@
     var missing = core.filter(function (k) { return !data.results[k]; });
     return { core: core, done: done.length, total: core.length, missing: missing, pct: Math.round(done.length / core.length * 100) };
   };
+  MB.goalCount = function () { var v = data.profile.goals; if (v && typeof v === "object") return v.length; try { return (JSON.parse(v) || []).length; } catch (e) { return 0; } };
+  MB.asofNote = function (asof) { var d = Date.parse(String(asof || "").replace(/^[A-Za-z]+, /, "")); if (isNaN(d)) return ""; var n = Math.floor((Date.now() - d) / 864e5); return n > 14 ? " (" + n + " days ago, so newer numbers may exist; check the sources)" : ""; };
   MB.progressHtml = function (skip) {
     var p = MB.progress(), miss = p.missing.filter(function (k) { return k !== skip; });
     var h = (window.MBL ? MBL.line("TOOL-" + String(skip || "").toUpperCase()) : "") + "<div class='progress-box'><div class='pb-top'><b>Your plan: " + p.done + " of " + p.total + " parts done</b><span>" + p.pct + "%</span></div><div class='bar'><div style='width:" + Math.max(p.pct, 3) + "%'></div></div>";
@@ -127,7 +129,7 @@
         "<a class='btn' href='" + nx[1] + "'>Next: " + nx[0] + " &rarr;</a>" +
         (miss.length > 1 ? "<div class='pb-rest'>Also left: " + miss.slice(1).map(function (k) { return "<a href='" + TOOLS[k][1] + "'>" + TOOLS[k][0] + "</a>"; }).join(" &middot; ") + "</div>" : "");
     } else {
-      h += "<p>Your plan is complete. Update it here each month, and we'll review it together once or twice a year.</p>";
+      h += MB.goalCount() ? "<p>You've finished the core tools and set a goal. Update your numbers each month, and we'll review together once or twice a year.</p>" : "<p>You've finished the core tools, but there's no goal with a date yet, so the plan has nowhere to point. <a class='btn' href='my-plan.html#goal-hub'>Set a goal</a></p>";
     }
     return h + "</div>";
   };

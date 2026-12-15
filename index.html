@@ -4,11 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Micah Bryant | Financial Strategy</title>
-<meta name="description" content="Financial strategy for business owners, 1099 professionals, and families. Find where your finances are fragile, then fix it in the right order.">
+<meta name="description" content="Pick a goal and see how much sooner you could reach it. Free tools, official opportunities and a team to help you get there.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400;1,6..72,500&family=Public+Sans:wght@400;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="goals.css">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -42,6 +43,7 @@
     <div class="nav-links">
       <a href="#start">Start here</a>
       <a href="#free">Free tools</a>
+      <a href="opportunities.html">Opportunities</a>
       <a href="https://civicos-web-production-8e02.up.railway.app/welcome" target="_blank" rel="noopener noreferrer">Civic Currency</a>
       <a href="my-plan.html">Your plan</a>
       <a class="btn small" href="book.html">Book a review</a>
@@ -52,32 +54,16 @@
 <header class="hero">
   <div class="wrap hero-grid">
     <div class="hero-copy">
-    <div class="eyebrow">For business owners, 1099 pros &amp; families</div>
-    <h1>A crisis can happen on any day.<br>Your <em>foundation</em> decides how hard it hits.</h1>
-    <p class="lede">I help you build a foundation one bad week can't knock over, then build toward the life you want: better income, your own business, or more time. And I help you get it done, not just tell you what to do.</p>
+    <div class="eyebrow">Goals first. Products last.</div>
+    <h1>What if your goals were <em>closer</em> than you thought?</h1>
+    <p class="lede">Pick a goal and see how much sooner you could reach it. I help you look for support you may already qualify for, and for ways to free up monthly margin, before anything involves risk or borrowing. And I help you get it done, not just tell you what to do.</p>
     <div class="hero-actions">
-      <a class="btn" href="#start">Where are you now? (30 seconds)</a>
-      <a class="btn ghost" href="stress-test.html">Take the 3-minute stress test</a>
+      <a class="btn" href="#goal">Pick your goal</a>
+      <a class="btn ghost" href="opportunities.html">See opportunities</a>
     </div>
-    <p class="hero-note">Free. No account. You see your next step right away.</p>
+    <p class="hero-note">Free. No account. Your numbers stay on your device unless you choose to share them.</p>
     </div>
-    <div class="demo" aria-label="Example stress test result">
-      <div class="demo-card">
-        <div class="demo-top"><span class="demo-tag">Example result</span><span class="demo-tool">One Bad Tuesday stress test</span></div>
-        <div class="gauge" data-score="62">
-          <svg viewBox="0 0 200 112" aria-hidden="true"><path class="g-bg" d="M14 100 A86 86 0 0 1 186 100" pathLength="100"/><path class="g-fg" d="M14 100 A86 86 0 0 1 186 100" pathLength="100"/></svg>
-          <div class="g-num"><b data-count="62">62</b><span>Resilience score</span></div>
-        </div>
-        <div class="demo-big"><b data-count="7">7</b> weeks of breathing room</div>
-        <div class="demo-fix">
-          <div class="demo-h">Fix first</div>
-          <div class="demo-row"><i class="dot red"></i>Cash covers 7 weeks, not 3 months</div>
-          <div class="demo-row"><i class="dot amber"></i>Income stops if you can't work</div>
-          <div class="demo-row"><i class="dot green"></i>Debt payments are manageable</div>
-        </div>
-      </div>
-      <div class="demo-note">Yours takes about 3 minutes, with your own numbers.</div>
-    </div>
+    <div class="demo" id="goal"><div id="goalcalc"></div></div>
   </div>
 </header>
 
@@ -233,6 +219,8 @@
 <script src="tools.js"></script>
 <script src="videos.js"></script>
 <script src="ladder.js"></script>
+<script src="goals.js"></script>
+<script>MBG.mount(document.getElementById("goalcalc"),{p:"hg",title:"How much sooner could you get there?"});</script>
 <script src="home.js"></script>
 </body>
 </html>
