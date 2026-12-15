@@ -45,14 +45,21 @@
 
   function enc(o) { return Object.keys(o).map(function (k) { return encodeURIComponent(k) + "=" + encodeURIComponent(o[k]); }).join("&"); }
 
-  // Sends to Micah (Netlify Forms, emailed to him) and to the client (MailerLite automation)
+  // Where form posts go. Netlify Forms catches POST "/" on Netlify; elsewhere (Cloudflare Pages) a Pages Function at /api/forms
+  // receives the same fields and emails them. SITE_CONFIG.formEndpoint overrides both.
+  MB.formEndpoint = function () {
+    var c = (window.SITE_CONFIG || {}).formEndpoint; if (c) return c;
+    return /(^|\.)netlify\.app$/.test(location.hostname) ? "/" : "/api/forms";
+  };
+
+  // Sends to Micah (form endpoint, emailed to him) and to the client (MailerLite automation)
   MB.send = function (p) {
     if (MB.dryRun()) { (window.MB_SENT = window.MB_SENT || []).push(p); return Promise.resolve(["dryrun"]); }
     var cfg = window.SITE_CONFIG || {}, ml = cfg.mailerlite || {}, jobs = [];
     if (p.share) {
-      jobs.push(fetch("/", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      jobs.push(fetch(MB.formEndpoint(), { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" },
         body: enc({ "form-name": "results", name: p.name, email: p.email, phone: p.phone || "", tool: p.tool, source: window.MB_SOURCE || "WEBSITE", checkins: p.checkin || "none", summary: p.summary, "bot-field": "" }) })
-        .then(function (r) { if (!r.ok) throw new Error("netlify"); return "micah"; }));
+        .then(function (r) { if (!r.ok) throw new Error("form"); return "micah"; }));
     }
     if (p.clientCopy !== false && ml.accountId && ml.formId) {
       var fd = new FormData();

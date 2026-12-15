@@ -1,0 +1,32 @@
+name: CI
+# Runs on every pull request and every push. Cloudflare Pages deploys main to production and every other
+# branch / pull request to a preview URL; branch protection on main requires this check to pass before merging.
+on:
+  pull_request:
+  push:
+    branches: ['**']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: tests/package-lock.json
+      - name: Install test tools
+        working-directory: tests
+        run: npm ci
+      - name: Function tests, site check, browser smoke test
+        working-directory: tests
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
+        run: npm test
+      - name: No secrets committed
+        run: |
+          if git grep -nE '(re_[A-Za-z0-9]{20,}|sk_live_|BEGIN (RSA|EC|OPENSSH) PRIVATE KEY)' -- . ':!tests/package-lock.json' ':!.github/workflows/ci.yml'; then
+            echo "Possible secret committed"; exit 1; fi
