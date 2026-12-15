@@ -1,0 +1,11 @@
+{
+  "name": "micahbryant-tests",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test forms.test.mjs && node check-site.mjs && node smoke.mjs"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.48.0"
+  }
+}
