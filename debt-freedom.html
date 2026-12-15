@@ -9,6 +9,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400;1,6..72,500&family=Public+Sans:wght@400;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
+<style>.debt-row.ex input{color:#8a8f98;font-style:italic}</style>
 </head>
 <body>
 
@@ -38,6 +39,7 @@
     <div class="step-label">Step 1 &middot; What you owe</div>
     <div class="debt-head"><span>Debt</span><span>Balance</span><span>Interest rate</span><span>Minimum payment</span><span></span></div>
     <div id="rows"></div>
+    <small class="muted" id="exNote">Grey rows are examples. Type over them or remove them; only rows you edit are saved.</small>
     <button class="linkbtn" id="add" type="button">+ Add another debt</button>
     <p class="fine">Leave out a leased car unless you plan to buy it. Leave out your mortgage; that's part of the bigger plan.</p>
   </div>
@@ -95,15 +97,15 @@
   var debts;
   try { debts = JSON.parse(MB.get("debts") || "null"); } catch (e) {}
   if (!debts || !debts.length) debts = [
-    { name: "Credit card", bal: "4200", rate: "24.9", min: "120" },
-    { name: "Car loan", bal: "14500", rate: "7.5", min: "390" },
-    { name: "Personal loan", bal: "2800", rate: "13", min: "95" }
+    { name: "Credit card", bal: "4200", rate: "24.9", min: "120", ex: 1 },
+    { name: "Car loan", bal: "14500", rate: "7.5", min: "390", ex: 1 },
+    { name: "Personal loan", bal: "2800", rate: "13", min: "95", ex: 1 }
   ];
   if (MB.get("debtExtra")) $("extra").value = MB.get("debtExtra");
 
   function rowsHtml() {
     $("rows").innerHTML = debts.map(function (d, i) {
-      return "<div class='debt-row'>" +
+      return "<div class='debt-row" + (d.ex ? " ex" : "") + "'" + (d.ex ? " title='Example row. Type over it or remove it.'" : "") + ">" +
         "<input aria-label='Debt name' data-i='" + i + "' data-k='name' value='" + esc(d.name) + "'>" +
         "<div class='money'><span>$</span><input aria-label='Balance' inputmode='numeric' data-i='" + i + "' data-k='bal' value='" + esc(d.bal) + "'></div>" +
         "<div class='money'><input aria-label='Interest rate' inputmode='decimal' data-i='" + i + "' data-k='rate' value='" + esc(d.rate) + "'><span style='padding:0 14px 0 4px'>%</span></div>" +
@@ -111,7 +113,7 @@
         "<button class='linkbtn' type='button' data-del='" + i + "' aria-label='Remove'>&times;</button></div>";
     }).join("");
     $("rows").querySelectorAll("input").forEach(function (el) {
-      el.addEventListener("input", function () { debts[+el.dataset.i][el.dataset.k] = el.value; calc(); });
+      el.addEventListener("input", function () { var d = debts[+el.dataset.i]; d[el.dataset.k] = el.value; if (d.ex) { delete d.ex; el.closest(".debt-row").classList.remove("ex"); } calc(); });
     });
     $("rows").querySelectorAll("[data-del]").forEach(function (b) {
       b.addEventListener("click", function () { debts.splice(+b.dataset.del, 1); if (!debts.length) debts.push({ name: "", bal: "", rate: "", min: "" }); rowsHtml(); calc(); });
@@ -139,7 +141,8 @@
 
   function calc() {
     var extra = n($("extra").value);
-    MB.set("debts", JSON.stringify(debts)); MB.set("debtExtra", $("extra").value); MB.set("debtMethod", method);
+    // Example rows are never saved as the visitor's debts; a row becomes theirs once they edit it.
+    MB.set("debts", JSON.stringify(debts.filter(function (d) { return !d.ex; }).map(function (d) { return { name: d.name, bal: d.bal, rate: d.rate, min: d.min }; }))); MB.set("debtExtra", $("extra").value); MB.set("debtMethod", method);
     $("methodNote").textContent = method === "snow" ? "Quick wins first. Each payoff frees up money for the next one." : "Saves the most interest. Wins come slower.";
     var plan = simulate(debts, extra, method === "snow" ? snow : aval);
     var base = simulate(debts, 0, snow);

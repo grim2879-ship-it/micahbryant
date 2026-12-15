@@ -9,7 +9,7 @@
   var MB = window.MB = {};
   // Opening a calculator must not store its placeholder numbers as if they were the visitor's answers.
   // Results and calculated shared numbers are saved only after a real user action on the page.
-  var touched = false, DERIVED = { monthlySpend: 1, monthlySaving: 1, takeHome: 1, cashSaved: 1, indepNumber: 1, indepYears: 1, debtPay: 1 };
+  var touched = false, DERIVED = { monthlySpend: 1, monthlySaving: 1, takeHome: 1, cashSaved: 1, indepNumber: 1, indepYears: 1, debtPay: 1, debts: 1, debtExtra: 1, debtMethod: 1 };
   ["input", "change", "click", "submit"].forEach(function (t) { document.addEventListener(t, function (e) { if (e.isTrusted) touched = true; }, true); });
   MB.get = function (k) { return data.profile[k]; };
   MB.set = function (k, v) { if (!touched && DERIVED[k]) return; data.profile[k] = v; store(data); };
