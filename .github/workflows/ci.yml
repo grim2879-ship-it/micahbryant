@@ -28,5 +28,5 @@ jobs:
         run: npm test
       - name: No secrets committed
         run: |
-          if git grep -nE '(re_[A-Za-z0-9]{20,}|sk_live_|BEGIN (RSA|EC|OPENSSH) PRIVATE KEY)' -- . ':!tests/package-lock.json'; then
+          if git grep -nE '(re_[A-Za-z0-9]{20,}|sk_live_|BEGIN (RSA|EC|OPENSSH) PRIVATE KEY)' -- . ':!tests/package-lock.json' ':!.github/workflows/ci.yml'; then
             echo "Possible secret committed"; exit 1; fi
