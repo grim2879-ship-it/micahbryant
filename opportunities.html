@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Opportunities | Micah Bryant</title>
+<meta name="description" content="Free, official places to find money you may already qualify for, before anything involves risk or borrowing.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400;1,6..72,500&family=Public+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="plan-os.css">
+<link rel="stylesheet" href="goals.css">
+</head>
+<body>
+
+<nav class="nav">
+  <div class="wrap">
+    <a class="brand" href="index.html">Micah Bryant <span>Financial Strategy</span></a>
+    <a class="btn small nav-book" href="book.html">Book</a>
+    <div class="nav-links">
+      <a href="index.html#start">Start here</a>
+      <a href="index.html#free">Free tools</a>
+      <a href="opportunities.html">Opportunities</a>
+      <a href="https://civicos-web-production-8e02.up.railway.app/welcome" target="_blank" rel="noopener noreferrer">Civic Currency</a>
+      <a href="my-plan.html">Your plan</a>
+      <a class="btn small" href="book.html">Book a review</a>
+    </div>
+  </div>
+</nav>
+
+
+<main class="test-shell tool" id="main">
+<div class="eyebrow">Opportunities</div><h1 style="font-size:clamp(34px,5vw,52px)">Find margin before you take risk.</h1>
+<p class="lede">Each goal gets closer when more of every month is yours. These are listed in order: support and savings first, anything involving borrowing or market risk last. Every link is an official source, and none of this is a recommendation of a product.</p>
+<div id="opp"></div><h2>Who can help</h2><p class="po-note">Four categories, kept separate so you always know who is who.</p><div id="partners" class="chap"></div>
+<h2>Building capacity together</h2><p class="po-note"><b>Not built yet.</b> Mutual aid currently points to 211 only. Collective purchasing, shared equipment and services, and cooperative financing have no verified directory yet, so none is listed. Planning these together will live in Life Backend's Collective mode.</p>
+<p><a class="btn" href="my-plan.html#goal-hub">Add what you find to a goal</a></p>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p class="disclosure">Micah Bryant is a licensed insurance agent (life, health, and annuities) in <span data-cfg="licensedStates">Virginia</span>, affiliated with Experior Financial Group Inc. Becoming an agent requires passing state licensing exams and meeting carrier and agency requirements. No specific income or results are promised or implied.</p>
+  </div>
+</footer>
+
+<script src="config.js"></script>
+<script src="main.js"></script>
+<script src="shared.js"></script>
+<script src="opportunities.js"></script><script>
+var E=function(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})};
+document.getElementById("opp").innerHTML=MB_OPP.map(function(o,i){return "<section class='po-card' style='margin:12px 0'><h3>"+(i+1)+". "+E(o.t)+"</h3><p class='po-note'>"+E(o.why)+"</p>"+(o.src.length?"<ul>"+o.src.map(function(s){return "<li><a href='"+s[1]+"' target='_blank' rel='noopener noreferrer'>"+E(s[0])+"</a><span class='po-why'>"+E(s[2])+"</span></li>"}).join("")+"</ul>":"")+(o.tools.length?"<p class='po-note'>Tools on this site: "+o.tools.map(function(t){return "<a href='"+t[1]+"'>"+E(t[0])+"</a>"}).join(" · ")+"</p>":"")+(o.note?"<p class='po-note'><b>"+E(o.note)+"</b></p>":"")+"</section>"}).join("");
+document.getElementById("partners").innerHTML=MB_PARTNERS.map(function(p){return "<div class='po-card'><h3>"+E(p.c)+"</h3><p class='po-note'>"+E(p.d)+"</p>"+(p.items==="official"?"":p.items.length?"<ul>"+p.items.map(function(x){return "<li><a href='"+x[1]+"'"+(x[1].indexOf("http")===0?" target='_blank' rel='noopener noreferrer'":"")+">"+E(x[0])+"</a></li>"}).join("")+"</ul>":"<p class='po-note'><i>None listed.</i></p>")+"</div>"}).join("");
+</script>
+</body>
+</html>

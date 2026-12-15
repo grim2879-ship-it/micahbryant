@@ -9,6 +9,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400;1,6..72,500&family=Public+Sans:wght@400;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
+<style>.debt-row.ex input{color:#8a8f98;font-style:italic}</style>
 </head>
 <body>
 
@@ -19,6 +20,7 @@
     <div class="nav-links">
       <a href="index.html#start">Start here</a>
       <a href="index.html#free">Free tools</a>
+      <a href="opportunities.html">Opportunities</a>
       <a href="https://civicos-web-production-8e02.up.railway.app/welcome" target="_blank" rel="noopener noreferrer">Civic Currency</a>
       <a href="my-plan.html">Your plan</a>
       <a class="btn small" href="book.html">Book a review</a>
@@ -37,6 +39,7 @@
     <div class="step-label">Step 1 &middot; What you owe</div>
     <div class="debt-head"><span>Debt</span><span>Balance</span><span>Interest rate</span><span>Minimum payment</span><span></span></div>
     <div id="rows"></div>
+    <small class="muted" id="exNote" aria-live="polite"></small>
     <button class="linkbtn" id="add" type="button">+ Add another debt</button>
     <p class="fine">Leave out a leased car unless you plan to buy it. Leave out your mortgage; that's part of the bigger plan.</p>
   </div>
@@ -44,7 +47,7 @@
   <div class="plan-step">
     <div class="step-label">Step 2 &middot; Your plan</div>
     <div class="q-grid">
-      <div class="field"><label for="extra">Extra you could put toward debt each month</label><div class="money"><span>$</span><input id="extra" inputmode="numeric" value="200"></div><small>On top of the minimums. The money planner can help you find it.</small></div>
+      <div class="field"><label for="extra">Extra you could put toward debt each month</label><div class="money"><span>$</span><input id="extra" inputmode="numeric" value="0"></div><small>On top of the minimums. The money planner can help you find it.</small></div>
       <div class="field"><label>Payoff order</label><div class="seg wide" id="method"><button type="button" data-v="snow" class="on">Smallest balance first</button><button type="button" data-v="aval">Highest rate first</button></div><small id="methodNote"></small></div>
     </div>
   </div>
@@ -93,24 +96,25 @@
   var method = MB.get("debtMethod") || "snow";
   var debts;
   try { debts = JSON.parse(MB.get("debts") || "null"); } catch (e) {}
-  if (!debts || !debts.length) debts = [
-    { name: "Credit card", bal: "4200", rate: "24.9", min: "120" },
-    { name: "Car loan", bal: "14500", rate: "7.5", min: "390" },
-    { name: "Personal loan", bal: "2800", rate: "13", min: "95" }
+  var examples = [
+    { name: "Credit card", bal: "4200", rate: "24.9", min: "120", ex: 1 },
+    { name: "Car loan", bal: "14500", rate: "7.5", min: "390", ex: 1 },
+    { name: "Personal loan", bal: "2800", rate: "13", min: "95", ex: 1 }
   ];
+  if (!debts || !debts.length) debts = examples.map(function () { return { name: "", bal: "", rate: "", min: "", ex: 1 }; });
   if (MB.get("debtExtra")) $("extra").value = MB.get("debtExtra");
 
   function rowsHtml() {
     $("rows").innerHTML = debts.map(function (d, i) {
-      return "<div class='debt-row'>" +
-        "<input aria-label='Debt name' data-i='" + i + "' data-k='name' value='" + esc(d.name) + "'>" +
-        "<div class='money'><span>$</span><input aria-label='Balance' inputmode='numeric' data-i='" + i + "' data-k='bal' value='" + esc(d.bal) + "'></div>" +
-        "<div class='money'><input aria-label='Interest rate' inputmode='decimal' data-i='" + i + "' data-k='rate' value='" + esc(d.rate) + "'><span style='padding:0 14px 0 4px'>%</span></div>" +
-        "<div class='money'><span>$</span><input aria-label='Minimum payment' inputmode='numeric' data-i='" + i + "' data-k='min' value='" + esc(d.min) + "'></div>" +
+      return "<div class='debt-row" + (d.ex ? " ex" : "") + "'" + (d.ex ? " title='Example row. Type over it or remove it.'" : "") + ">" +
+        "<input aria-label='Debt name' data-i='" + i + "' data-k='name' placeholder='" + (d.ex && examples[i] ? esc(examples[i].name) : "") + "' value='" + esc(d.name) + "'>" +
+        "<div class='money'><span>$</span><input aria-label='Balance' inputmode='numeric' data-i='" + i + "' data-k='bal' placeholder='" + (d.ex && examples[i] ? esc(examples[i].bal) : "") + "' value='" + esc(d.bal) + "'></div>" +
+        "<div class='money'><input aria-label='Interest rate' inputmode='decimal' data-i='" + i + "' data-k='rate' placeholder='" + (d.ex && examples[i] ? esc(examples[i].rate) : "") + "' value='" + esc(d.rate) + "'><span style='padding:0 14px 0 4px'>%</span></div>" +
+        "<div class='money'><span>$</span><input aria-label='Minimum payment' inputmode='numeric' data-i='" + i + "' data-k='min' placeholder='" + (d.ex && examples[i] ? esc(examples[i].min) : "") + "' value='" + esc(d.min) + "'></div>" +
         "<button class='linkbtn' type='button' data-del='" + i + "' aria-label='Remove'>&times;</button></div>";
     }).join("");
     $("rows").querySelectorAll("input").forEach(function (el) {
-      el.addEventListener("input", function () { debts[+el.dataset.i][el.dataset.k] = el.value; calc(); });
+      el.addEventListener("input", function () { var d = debts[+el.dataset.i]; d[el.dataset.k] = el.value; if (d.ex) { delete d.ex; var row = el.closest(".debt-row"); row.classList.remove("ex"); row.removeAttribute("title"); row.querySelectorAll("input").forEach(function (f) { f.removeAttribute("placeholder"); }); } calc(); });
     });
     $("rows").querySelectorAll("[data-del]").forEach(function (b) {
       b.addEventListener("click", function () { debts.splice(+b.dataset.del, 1); if (!debts.length) debts.push({ name: "", bal: "", rate: "", min: "" }); rowsHtml(); calc(); });
@@ -138,15 +142,31 @@
 
   function calc() {
     var extra = n($("extra").value);
-    MB.set("debts", JSON.stringify(debts)); MB.set("debtExtra", $("extra").value); MB.set("debtMethod", method);
+    // Example rows are never saved as the visitor's debts; a row becomes theirs once they edit it.
+    MB.set("debts", JSON.stringify(debts.filter(function (d) { return !d.ex; }).map(function (d) { return { name: d.name, bal: d.bal, rate: d.rate, min: d.min }; }))); MB.set("debtExtra", $("extra").value); MB.set("debtMethod", method);
+    // Example rows and the visitor's rows are never mixed. With any row of their own, only their rows are calculated;
+    // with none, the example is shown and labelled, and nothing is saved as their result.
+    var mine = debts.filter(function (d) { return !d.ex; }), isEx = !mine.length && debts.some(function (d) { return d.ex; }), list = isEx ? examples : mine;
+    var incomplete = mine.some(function (d) { return n(d.bal) > 0 && (!String(d.rate || "").trim() || !String(d.min || "").trim()); });
+    $("exNote").textContent = isEx ? "Example only. Enter your own balance, interest rate and minimum payment to calculate your plan." : incomplete ? "Enter the rate and minimum payment for each balance. Enter 0 if zero applies." : "Only your entries count. Grey examples are ignored.";
+    if (isEx || incomplete || !mine.some(function (d) { return n(d.bal) > 0; })) {
+      delete MB.results().debt;
+      MB.set("debtPay", "");
+    }
+    if (incomplete) {
+      $("when").textContent = "Incomplete";
+      $("whensub").textContent = "Add the missing amounts above.";
+      $("compare").innerHTML = $("order").innerHTML = $("roll").textContent = "";
+      return;
+    }
     $("methodNote").textContent = method === "snow" ? "Quick wins first. Each payoff frees up money for the next one." : "Saves the most interest. Wins come slower.";
-    var plan = simulate(debts, extra, method === "snow" ? snow : aval);
-    var base = simulate(debts, 0, snow);
-    var totalBal = debts.reduce(function (s, d) { return s + n(d.bal); }, 0), mins = debts.reduce(function (s, d) { return s + n(d.min); }, 0);
-    MB.set("debtPay", String(Math.round(mins + extra)));
+    var plan = simulate(list, extra, method === "snow" ? snow : aval);
+    var base = simulate(list, 0, snow);
+    var totalBal = list.reduce(function (s, d) { return s + n(d.bal); }, 0), mins = list.reduce(function (s, d) { return s + n(d.min); }, 0);
+    if (!isEx && plan.ds.length) MB.set("debtPay", String(Math.round(mins + extra)));
     if (!plan.ds.length) { $("when").textContent = "Now"; $("whensub").textContent = "Add a debt above to see your plan."; $("compare").innerHTML = ""; $("order").innerHTML = ""; $("roll").textContent = ""; return; }
     if (plan.stuck) { $("when").textContent = "50+ yrs"; $("whensub").textContent = "These payments don't keep up with the interest. A payment needs to rise, or a rate needs to come down."; }
-    else { $("when").textContent = span(plan.months); $("whensub").textContent = "Debt-free around " + when(plan.months) + ", paying " + usd(mins + extra) + " a month toward " + usd(totalBal) + " of debt."; }
+    else { $("when").textContent = span(plan.months); $("whensub").textContent = (isEx ? "Example: " : "") + "Debt-free around " + when(plan.months) + ", paying " + usd(mins + extra) + " a month toward " + usd(totalBal) + " of debt."; }
     var saved = base.interest - plan.interest, faster = base.months - plan.months;
     $("compare").innerHTML = "<div class='out-label'>Compared with minimums only</div><div class='pc-num'>" + (base.stuck ? "Never paid off" : usd(Math.max(saved, 0)) + " saved") + "</div><p>" +
       (base.stuck ? "Minimum payments alone wouldn't pay these off." : "Minimums alone would take " + span(base.months) + " and cost " + usd(base.interest) + " in interest. Your plan" + (faster > 0 ? " finishes " + span(faster) + " sooner and" : "") + " costs " + usd(plan.interest) + ".") + "</p>";
@@ -155,7 +175,7 @@
       return "<div class='nt-row'><span><small>#" + (i + 1) + "</small>" + esc(d.name) + "</span><span>" + (d.paidAt ? span(d.paidAt) : "&mdash;") + "</span><span><b>" + (d.paidAt ? when(d.paidAt) : "&mdash;") + "</b></span></div>";
     }).join("");
     $("roll").innerHTML = "<b>How it works:</b> pay the minimum on everything, and put the extra " + usd(extra) + " toward <b>" + esc(rows[0].name) + "</b>. When it's paid off, roll its whole payment into the next one. Each payoff makes the next one faster.";
-    MB.saveResult("debt", { title: "Debt freedom planner", url: "debt-freedom.html", m: { v: Math.round(totalBal), l: "Total debt", b: "down", f: "$" }, months: plan.stuck ? null : plan.months, pay: mins + extra, rate: totalBal ? debts.reduce(function (a, d) { return a + n(d.bal) * n(d.rate); }, 0) / totalBal : 0,
+    if (!isEx) MB.saveResult("debt", { title: "Debt freedom planner", url: "debt-freedom.html", m: { v: Math.round(totalBal), l: "Total debt", b: "down", f: "$" }, months: plan.stuck ? null : plan.months, pay: mins + extra, rate: totalBal ? list.reduce(function (a, d) { return a + n(d.bal) * n(d.rate); }, 0) / totalBal : 0,
       headline: plan.stuck ? "Current payments don't keep up with the interest." : "Debt-free in about " + span(plan.months) + " (" + when(plan.months) + ").",
       lines: ["Total debt " + usd(totalBal) + "; paying " + usd(mins + extra) + "/mo (" + usd(extra) + " extra)", base.stuck ? "Minimums alone would never pay it off" : "Saves about " + usd(Math.max(saved, 0)) + " in interest vs. minimums", "Order: " + rows.map(function (d) { return d.name; }).join(", ")] });
   }
