@@ -1,5 +1,5 @@
 // My Plan hub. Six capacities as milestone status (met / not yet / unknown / n/a), inventory, goals,
-// scenarios, snapshots, profile-relevant news and official resources. Reads and writes ONLY through shared.js (MB).
+// scenarios, snapshots, Civic Currency and official resources. Reads and writes ONLY through shared.js (MB).
 // Adds profile keys: inv_*, ms, goals, scn, snaps. Nothing is ever sent from here.
 (function () {
   var MB = window.MB, root = document.getElementById("plan-os"); if (!MB || !root) return;
@@ -119,15 +119,8 @@
     if (S.length) h += "<div class='po-wrap'><table class='po-tbl'><thead><tr><th>Date</th>" + Object.keys(CAPS).map(function (c) { return "<th scope='col'>" + c + " met</th>"; }).join("") + "<th>Net worth</th><th>Months of cash</th></tr></thead><tbody>" + S.slice(-8).reverse().map(function (s) { return "<tr><td>" + esc(s.at.slice(0, 10)) + "</td>" + Object.keys(CAPS).map(function (c) { return "<td>" + (s.c[c] ? s.c[c][0] + " of " + (s.c[c][0] + s.c[c][1] + s.c[c][2]) : "") + "</td>"; }).join("") + "<td>" + (s.nw === null ? "unknown" : usd(s.nw)) + "</td><td>" + (s.rw === null ? "unknown" : s.rw.toFixed(1)) + "</td></tr>"; }).join("") + "</tbody></table></div>";
     return h;
   }
-  function newsHtml() {
-    var W = window.WEEKLY, j = MB.get("journey"), h = "";
-    if (!W) return "";
-    var a = ageD(W.asof.replace(/^[A-Za-z]+, /, ""));
-    var traits = [[function () { return R.debt && R.debt.m && R.debt.m.v > 0; }, /rate|credit|variable|payment/i, "You have debt in your plan"], [function () { return n("age") >= 58; }, /retire|annuit|social security|medicare/i, "You're close to retirement"], [function () { return R.retire; }, /401|match|retire/i, "You did the retirement checkup"]];
-    var items = (W.items || []).map(function (it) { var why = j && it.for && it.for[j] ? "On your path" : ""; if (!why) traits.forEach(function (t) { if (!why && t[0]() && t[1].test(it.h + " " + it.body)) why = t[2]; }); return { it: it, why: why }; }).filter(function (x) { return x.why; }).slice(0, 3);
-    if (a !== null && a > 14) h += "<p class='po-note'><b class='po-stale'>This update is from " + esc(W.asof) + ".</b> Check the sources for anything newer.</p>";
-    if (!items.length) return h + "<p class='po-note'>Nothing in this week's update matches your answers yet. <a href='index.html#paths'>Pick your path</a> or finish a tool, and relevant news shows up here.</p>";
-    return h + items.map(function (x) { return "<div class='po-card' style='margin-bottom:10px'><span class='po-why'>" + esc(x.why) + "</span><b>" + esc(x.it.h) + "</b><p style='margin:6px 0'>" + esc(x.it.body) + "</p>" + (j && x.it.for && x.it.for[j] ? "<p style='margin:6px 0'>" + MB.linkify(esc(x.it.for[j])) + "</p>" : "") + "<span class='po-why'>Sources: " + esc(x.it.src || "") + "</span></div>"; }).join("");
+  function civicHtml() {
+    return '<p><a href="https://civicos-web-production-8e02.up.railway.app/welcome" target="_blank" rel="noopener noreferrer">Open Civic Currency &rarr;</a></p>';
   }
   function resHtml() {
     var res = window.MB_RES || [], L = all(), open = {}; L.forEach(function (x) { if (x.s === "unmet" || x.s === "unknown") open[x.m[0]] = 1; });
@@ -141,7 +134,7 @@
     var g = J("goals", []); if (g.length) { t.push("", "GOALS"); g.forEach(function (y) { t.push("  " + y.n + ": " + usd(y.saved || 0) + " of " + usd(y.amt) + (y.by ? " by " + y.by : "")); }); }
     return t.join("\n");
   }
-  var SEC = [["po-caps", "Your six capacities", "Each is a short list of milestones. Met, not yet, unknown or not applicable, and why.", capsHtml], ["po-moves", "Your next moves", "Built from your answers. Nothing here is a product recommendation.", movesHtml], ["po-inv", "Your inventory", "Enter once; every tool reuses it. Stays on this device.", invHtml], ["po-goals", "Goals", "What you're building toward, with a date.", goalsHtml], ["po-scn", "Compare decisions", "Test a change against your own numbers before you make it.", scnHtml], ["po-snap", "Progress over time", "", snapsHtml], ["po-news", "News that applies to you", "From the weekly update, filtered by your path and answers.", newsHtml], ["po-res", "Official resources and professionals", "Free, government and regulator sources.", resHtml], ["po-brief", "Prepare for a CPA, attorney or adviser", "A plain summary you can copy. It is not sent anywhere.", function () { return "<pre class='po-pre' id='po-pre'>" + esc(briefText()) + "</pre><p><button type='button' class='po-btn ghost' id='b-copy'>Copy</button> <button type='button' class='po-btn ghost' id='b-save'>Save backup file</button></p><p class='po-note' id='b-msg' aria-live='polite'></p>"; }]];
+  var SEC = [["po-caps", "Your six capacities", "Each is a short list of milestones. Met, not yet, unknown or not applicable, and why.", capsHtml], ["po-moves", "Your next moves", "Built from your answers. Nothing here is a product recommendation.", movesHtml], ["po-inv", "Your inventory", "Enter once; every tool reuses it. Stays on this device.", invHtml], ["po-goals", "Goals", "What you're building toward, with a date.", goalsHtml], ["po-scn", "Compare decisions", "Test a change against your own numbers before you make it.", scnHtml], ["po-snap", "Progress over time", "", snapsHtml], ["po-news", "Civic Currency", "Explore public decisions in a separate tab. Your plan stays here.", civicHtml], ["po-res", "Official resources and professionals", "Free, government and regulator sources.", resHtml], ["po-brief", "Prepare for a CPA, attorney or adviser", "A plain summary you can copy. It is not sent anywhere.", function () { return "<pre class='po-pre' id='po-pre'>" + esc(briefText()) + "</pre><p><button type='button' class='po-btn ghost' id='b-copy'>Copy</button> <button type='button' class='po-btn ghost' id='b-save'>Save backup file</button></p><p class='po-note' id='b-msg' aria-live='polite'></p>"; }]];
   var DER = ["po-caps", "po-moves", "po-scn", "po-res", "po-brief"];
   function draw(ids) { SEC.forEach(function (s) { if (ids && ids.indexOf(s[0]) < 0) return; var el = document.getElementById(s[0] + "-b"); if (el) el.innerHTML = s[3](); }); var nn = document.getElementById("po-net"); if (nn) nn.innerHTML = netHtml(); }
   root.innerHTML = SEC.map(function (s) { return "<section id='" + s[0] + "' aria-labelledby='" + s[0] + "-h'><h2 id='" + s[0] + "-h'>" + s[1] + "</h2>" + (s[2] ? "<p class='po-note'>" + s[2] + "</p>" : "") + "<div id='" + s[0] + "-b'></div></section>"; }).join("");

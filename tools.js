@@ -158,7 +158,6 @@
   var QN = { 1: "Jan–Mar: tax season", 2: "Apr–Jun: mid-year check", 3: "Jul–Sep: back to school and renewals", 4: "Oct–Dec: year-end and open enrollment" };
 
   function thisWeek() {
-    var W = window.WEEKLY || {}; if (W.tool && T[W.tool.id]) return W.tool;
     var d = new Date(), q = Math.floor(d.getMonth() / 3) + 1, wk = Math.floor((d - new Date(d.getFullYear(), 0, 1)) / 6048e5);
     var id = Q[q][wk % Q[q].length]; return { id: id, why: T[id].short };
   }
@@ -171,12 +170,12 @@
   // Renders one tool inside the standard frame
   function render(el, id, o) {
     o = o || {}; var tool = T[id]; if (!el || !tool) return;
-    var W = window.WEEKLY || {}, stop = startStop(), vals = {}, uid = "t-" + id;
-    tool.inputs.forEach(function (i) { vals[i[0]] = (id === "rate" && i[0] === "rate" && W.rate && W.rate.v) ? W.rate.v : i[2]; });
+    var stop = startStop(), vals = {}, uid = "t-" + id;
+    tool.inputs.forEach(function (i) { vals[i[0]] = i[2]; });
     el.classList.add("tf");
     el.innerHTML = (o.eyebrow ? "<div class='tf-eye'>" + o.eyebrow + "</div>" : "") +
       "<h3 class='tf-h'>" + tool.t + "</h3><p class='tf-why'>" + esc(o.why || tool.short) + "</p>" +
-      (id === "rate" && W.rate && W.rate.v ? "<p class='tf-rate'>Starts at this week's average 30-year fixed rate, " + W.rate.v + "% (" + esc(W.rate.src) + ").</p>" : "") +
+      (id === "rate" ? "<p class='tf-rate'>The starting rate is an example. Enter your quoted rate.</p>" : "") +
       "<div class='tf-in'>" + tool.inputs.map(function (i) { return "<label><span>" + i[1] + "</span><div class='tf-f tf-" + i[3] + "'><input id='" + uid + "-" + i[0] + "' inputmode='decimal' value='" + vals[i[0]] + "'></div></label>"; }).join("") + "</div>" +
       "<div class='tf-out'></div><p class='tf-note'></p>" + (tool.explain ? "<p class='tf-exp'>" + tool.explain + "</p>" : "") +
       "<div class='tf-stop'><div class='tf-sq'>Where are you right now?</div><div class='tf-chips'>" +
