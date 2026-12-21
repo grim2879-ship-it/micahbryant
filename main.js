@@ -18,7 +18,7 @@
   function readEntry() { try { return JSON.parse(localStorage.getItem(SHARE_KEY) || "{}") || {}; } catch(e) { return {}; } }
   function recordEntry(entry) {
     if (!validEntry(entry)) return;
-    if (!attribution.entry || (attribution.entry === "invest-path" && /^invest-path:/.test(entry))) attribution.entry = entry;
+    if (!attribution.entry || attribution.entry === "my-plan" || (attribution.entry === "invest-path" && /^invest-path:/.test(entry))) attribution.entry = entry;
     try { localStorage.setItem(SHARE_KEY, JSON.stringify(attribution)); } catch(e) {}
     window.MB_ENTRY = attribution.entry || "my-plan";
   }
