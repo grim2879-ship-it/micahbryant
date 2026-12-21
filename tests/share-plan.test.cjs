@@ -24,3 +24,55 @@ test('first entry and campaign survive navigation; booking links retain src',()=
  values.clear();w=run('https://micahbryant.netlify.app/invest-path.html?j=rent');assert.equal(w.MB_ENTRY,'invest-path:rent');assert.match(w.MB_bookingLink('book.html'),/src=invest-path%3Arent/);
 });
 test('UI wiring and clear behavior present',()=>{const html=fs.readFileSync('my-plan.html','utf8'),shared=fs.readFileSync('shared.js','utf8');assert.match(html,/id="share-plan-open"/);assert.match(html,/src="share-plan.js"/);assert.match(shared,/my-plan.html#share-plan/);assert.match(shared,/removeItem\("mb_share_source"\)/);assert.match(fs.readFileSync('stress-test.html','utf8'),/my-plan.html#share-plan/);assert.match(fs.readFileSync('invest-path.html','utf8'),/my-plan.html#share-plan/);});
+
+test('an open share form follows goal saves, edits and removals and resets consent',()=>{
+  // Minimal DOM fixture for the production MB.set -> share form event path.
+  class Control extends EventTarget {
+    constructor(){ super(); this.children=[]; this.value=''; }
+    append(child){ this.children.push(child); child.parentNode=this; }
+    replaceChildren(){ this.children=[]; }
+    fire(type){ this.dispatchEvent(new Event(type)); }
+  }
+  const controls=new Map();
+  function find(id){ if(!controls.has(id))controls.set(id,new Control());return controls.get(id); }
+  const form=find('#mbs-form'), fields={};
+  for(const key of 'scope name email phone age state industry company environment partner dependents pause channel bestTime matters changeType changeNote changeDate notes'.split(' '))fields[key]=new Control();
+  fields.scope.value='whole';
+  form.elements=fields;
+  const document=new Control();
+  document.createElement=()=>new Control();
+  const ctx={document,window:{},module:{exports:{}},Event,localStorage:{getItem(){return null;},setItem(){}}};
+  for(const path of ['shared.js','share-plan.js'])vm.runInNewContext(fs.readFileSync(path,'utf8'),ctx);
+  const mb=ctx.window.MB;
+  ctx.module.exports.mount({querySelector:find},mb,{entry:'stress-test'});
+  fields.name.value='Test Person';
+  const preview=()=>{form.fire('submit');return JSON.parse(find('#mbs-preview').textContent);};
+  const save=goals=>mb.set('goals',JSON.stringify(goals));
+  const goals=[{id:42,n:'House',amt:10000},{id:52,n:'Education',amt:2000}];
+  save(goals);
+  assert.equal(find('#mbs-goals').children.length,2);
+  assert.deepEqual(preview().goals.map(g=>g.id),['42','52']);
+  const consent=find('#mbs-consent');
+  consent.checked=true;
+  consent.fire('change');
+  assert.equal(find('#mbs-download').disabled,false);
+  goals[1].amt=3200;
+  save(goals);
+  assert.equal(find('#mbs-download').disabled,true);
+  assert.equal(consent.checked,false);
+  assert.equal(find('#mbs-preview').textContent,'');
+  assert.equal(preview().goals[1].target,3200);
+  fields.scope.value='goals';
+  form.fire('change');
+  const card=find('#mbs-goals').children[1];
+  card.children.find(x=>x.children[0]?.className==='mbs-pick').children[0].checked=true;
+  save([goals[1],{id:'other',n:'New goal'}]);
+  const restricted=preview();
+  assert.deepEqual(restricted.consent.goalIds,['52']);
+  assert.deepEqual(restricted.goals.map(g=>g.id),['52']);
+  assert.equal(restricted.person.name,'Test Person');
+  save([]);
+  form.fire('submit');
+  assert.match(find('#mbs-msg').textContent,/Select at least one goal/);
+  assert.equal(find('#mbs-download').disabled,true);
+});
