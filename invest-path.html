@@ -93,7 +93,7 @@
     var P = J[j], d = done[j] || {};
     document.title = P.n + " | Your Path | Micah Bryant";
     $("jr").innerHTML = Object.keys(J).map(function (k) { return "<button type='button' class='jr-chip" + (k === j ? " on" : "") + "' data-j='" + k + "'>" + J[k].n + "</button>"; }).join("");
-    $("jr").querySelectorAll("button").forEach(function (b) { b.onclick = function () { j = b.getAttribute("data-j"); if (window.MB) MB.set("journey", j); history.replaceState(null, "", "?j=" + j); render(); }; });
+    $("jr").querySelectorAll("button").forEach(function (b) { b.onclick = function () { j = b.getAttribute("data-j"); if (window.MB) MB.set("journey", j); if(window.MB_recordEntry) MB_recordEntry("invest-path:"+j); history.replaceState(null, "", "?j=" + j); render(); }; });
     $("ttl").textContent = P.n; $("goal").textContent = P.goal;
     var res = P.steps.map(function (s) { return window.MB ? MB.stepResult(s[2]) : null; });
     var isDone = function (i) { return !!(res[i] || d[i]); };
@@ -108,7 +108,9 @@
       return "<div class='" + cls + "'><div class='pth-num'>" + (isDone(i) ? "&#10003;" : i + 1) + "</div><div>" + (i === nextI ? "<span class='pth-tag'>Your next step</span>" : "") + "<h3>" + s[0] + "</h3><p>" + s[1] + "</p>" + body + "</div></div>";
     }).join("");
   }
+  if(window.MB_recordEntry && new URLSearchParams(location.search).has("j")) MB_recordEntry("invest-path:"+j);
   render();
+  var share=document.createElement("p"), a=document.createElement("a"); a.className="btn ghost";a.href="my-plan.html#share-plan";a.textContent="Send to Micah";share.appendChild(a);$("steps").after(share);
 })();
 </script>
 </body>
