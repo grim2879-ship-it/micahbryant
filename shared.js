@@ -3,7 +3,11 @@
 (function () {
   var KEY = "mb_plan_v1";
   function load() { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } }
-  function store(d) { try { localStorage.setItem(KEY, JSON.stringify(d)); } catch (e) {} }
+  function store(d) {
+    try { localStorage.setItem(KEY, JSON.stringify(d)); } catch (e) {}
+    // Signal a change without sending any client data through the event.
+    document.dispatchEvent(new Event("mb:plan-changed"));
+  }
   var data = load(); data.profile = data.profile || {}; data.results = data.results || {};
 
   var MB = window.MB = {};
