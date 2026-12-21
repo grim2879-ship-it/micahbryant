@@ -15,8 +15,8 @@
     const results=Object.keys(TOOLS).filter(k=>R[k]&&str(R[k].headline)).map(k=>({tool:TOOLS[k],summary:str(R[k].headline)}));
     const completed=Object.keys(TOOLS).filter(k=>R[k]).map(k=>TOOLS[k]);
     const earliest=Object.keys(TOOLS).filter(k=>R[k]&&R[k].at).sort((a,b)=>String(R[a].at).localeCompare(String(R[b].at)))[0];
-    const entry=(/^(invest-path:(ret|near|self|buy|own|rent)|invest-path|goal-hub|my-plan)$/.test(str(attribution.entry))||Object.values(TOOLS).includes(attribution.entry))?attribution.entry:earliest?TOOLS[earliest]:"my-plan";
-    const utm={source:str(attribution.utm?.source)||str(fallbackSource),medium:str(attribution.utm?.medium),campaign:str(attribution.utm?.campaign)};
+    const entry=(/^(invest-path:(ret|near|self|buy|own|rent)|invest-path|goal-hub|my-plan)$/.test(str(attribution.entry))||Object.values(TOOLS).includes(attribution.entry)||attribution.entry==="opportunities")&&!(attribution.entry==="my-plan"&&earliest)?attribution.entry:earliest?TOOLS[earliest]:"my-plan";
+    const utm={source:str(attribution.utm?.source)||(!fallbackSource||fallbackSource==="WEBSITE"||Object.values(TOOLS).includes(str(fallbackSource).toLowerCase())?"":str(fallbackSource)),medium:str(attribution.utm?.medium),campaign:str(attribution.utm?.campaign)};
     const source={site:"micahbryant.netlify.app",entry,toolsCompleted:completed,utm};
     let rows=[["Essentials","essentials","fixed"],["Debt payments","debtPay","debt"],["Protection","protection","fixed"],["Lifestyle","lifestyle","flex"]].map(([l,k,kind])=>({l,a:num(get(k)),k:kind})).filter(x=>x.a!==null);
     const total=num(get("monthlySpend"));
@@ -24,11 +24,11 @@
     if(total!==null&&(rows.length!==4||Math.abs(rows.reduce((s,r)=>s+r.a,0)-total)>.01)) rows=[{l:"Monthly spending (total)",a:total,k:"fixed"}];
     const budget={income:num(get("takeHome")),rows};
     const seen=new Set(), goals=[];
-    const addGoal=(id,name,target,saved,date,why="",monthly=null,rate=0,path="",help="",stage="")=>{
+    const addGoal=(id,name,target,saved,date,why="",monthly=null,rate=null,path="",help="",stage="")=>{
       if(!str(name)||!str(id)||seen.has(str(id)))return;
       seen.add(str(id));goals.push({id:str(id),name:str(name),why:str(why),target:num(target),saved:num(saved),monthly:num(monthly),date:month(date),rate:num(rate),path:str(path),help:str(help),stage:str(stage)});
     };
-    arr(parse(get("goals"),[])).forEach(g=>{if(g&&typeof g==="object")addGoal(g.id,g.n,g.amt,g.saved,g.by,g.why,g.monthly,0,g.path,g.help,g.stage);});
+    arr(parse(get("goals"),[])).forEach(g=>{if(g&&typeof g==="object")addGoal(g.id,g.n,g.amt,g.saved,g.by,g.why,g.monthly,g.src==="goal-calc"?0:g.rate,g.path,g.help,g.stage);});
     // The goal calculator's `base` is total available margin, not a committed contribution.
     if(R.moneyplan)for(let i=1;i<=3;i++){
       const p="g"+i, name=get(p+"n"),target=num(get(p+"a"));
@@ -58,19 +58,19 @@
     const ids=new Set(arr(choices.goalIds).map(str));
     const goals=arr(snapshot.goals).filter(g=>scope==="whole"||ids.has(str(g.id))).map(g=>{
       const e=choices.goalEdits?.[g.id]||{};
-      return {id:str(g.id),name:str(g.name),why:str(e.why??g.why),target:num(g.target),saved:num(g.saved),monthly:num(e.monthly??g.monthly),date:month(e.date??g.date),rate:0,path:str(e.path??g.path),help:str(e.help??g.help),stage:str(e.stage??g.stage)};
+      return {id:str(g.id),name:str(g.name),why:str(e.why??g.why),target:num(g.target),saved:num(g.saved),monthly:num(e.monthly??g.monthly),date:month(e.date??g.date),rate:num(g.rate),path:["surplus","credit","assets","collective","pro"].includes(e.path??g.path)?(e.path??g.path):"",help:str(e.help??g.help),stage:["Build","Protect","Deploy","Preserve"].includes(e.stage??g.stage)?(e.stage??g.stage):""};
     });
     if(scope==="goals"&&!goals.length)throw Error("Select at least one goal.");
     const src=snapshot.source||{};
-    const person={name,email,phone,contactPrefs:{channel:str(p.contactPrefs?.channel),bestTime:str(p.contactPrefs?.bestTime),pause:p.contactPrefs?.pause===true}};
+    const person={name,email,phone,contactPrefs:{channel:["text","call","email"].includes(p.contactPrefs?.channel)?p.contactPrefs.channel:"",bestTime:str(p.contactPrefs?.bestTime),pause:p.contactPrefs?.pause===true}};
     const source={site:"micahbryant.netlify.app",entry:str(src.entry)||"my-plan",toolsCompleted:scope==="whole"?arr(src.toolsCompleted).filter(x=>Object.values(TOOLS).includes(x)):[],utm:{source:str(src.utm?.source),medium:str(src.utm?.medium),campaign:str(src.utm?.campaign)}};
     const out={format:"lifebackend.share",version:1,exportedAt:now,source,person,consent:{scope,goalIds:scope==="goals"?goals.map(g=>g.id):[],grantedAt,sharedWith:"Micah Bryant"}};
     if(scope==="whole"){
-      Object.assign(person,{age:num(p.age),state:str(p.state),environment:str(p.environment),industry:str(p.industry),company:str(p.company),household:{partner:typeof p.household?.partner==="boolean"?p.household.partner:null,dependents:num(p.household?.dependents)}});
+      Object.assign(person,{age:num(p.age),state:/^[A-Z]{2}$/.test(str(p.state).toUpperCase())?str(p.state).toUpperCase():"",environment:["individual","friends_family","business"].includes(p.environment)?p.environment:"",industry:str(p.industry),company:str(p.company),household:{partner:typeof p.household?.partner==="boolean"?p.household.partner:null,dependents:num(p.household?.dependents)}});
       const ranked=arr(choices.wants).filter(k=>Object.prototype.hasOwnProperty.call(WANT,k));
       out.wants=[...new Set(ranked)];
       out.budget={income:num(snapshot.budget?.income),rows:arr(snapshot.budget?.rows).filter(r=>num(r.a)!==null).map(r=>({l:str(r.l),a:num(r.a),k:str(r.k)}))};
-      out.debts=arr(snapshot.debts).map((d,i)=>({name:str(d.name),balance:num(d.balance),rate:num(d.rate),minimum:num(d.minimum),type:str(choices.debtTypes?.[i]||d.type)}));
+      out.debts=arr(snapshot.debts).map((d,i)=>({name:str(d.name),balance:num(d.balance),rate:num(d.rate),minimum:num(d.minimum),type:["secured","unsecured"].includes(choices.debtTypes?.[i]||d.type)?(choices.debtTypes?.[i]||d.type):""}));
       out.assets=arr(snapshot.assets).map(d=>({name:str(d.name),value:num(d.value),bucket:str(d.bucket)}));
       out.coverage=arr(snapshot.coverage).map(d=>({type:str(d.type),amount:num(d.amount),source:str(d.source)}));
       out.results=arr(snapshot.results).filter(r=>Object.values(TOOLS).includes(r.tool)).map(r=>({tool:str(r.tool),summary:str(r.summary)}));
@@ -112,12 +112,13 @@
       const heading=document.createElement("legend");heading.textContent=g.name;card.append(heading);
       const c=label(card,"Include this goal","input",{type:"checkbox",checked:false});c.className="mbs-pick";
       const note=document.createElement("p");note.className="fine";note.textContent=`Target: ${g.target===null?"not entered":"$"+g.target.toLocaleString("en-US")} · Saved: ${g.saved===null?"not entered":"$"+g.saved.toLocaleString("en-US")}`;card.append(note);
-      const why=label(card,"Why it matters","textarea",{rows:2,value:g.why});
-      const monthly=label(card,"Amount actually committed per month ($)","input",{type:"number",min:"0",step:"0.01",value:g.monthly??""});
-      const date=label(card,"Target month","input",{type:"month",value:g.date});
-      const path=label(card,"Funding path","select");[["","Not decided"],["surplus","Monthly surplus"],["credit","Credit or financing"],["assets","Existing assets"],["collective","Collective resources"],["pro","Professional assistance"]].forEach(x=>option(path,...x));path.value=g.path;
-      const help=label(card,"Help wanted","input",{value:g.help});
-      const stage=label(card,"Stage","select");[["","Not decided"],["Build","Build"],["Protect","Protect"],["Deploy","Deploy"],["Preserve","Preserve"]].forEach(x=>option(stage,...x));stage.value=g.stage;
+      const details=document.createElement("details"), summary=document.createElement("summary");summary.textContent="Add or confirm goal details";details.append(summary);card.append(details);
+      const why=label(details,"Why it matters","textarea",{rows:2,value:g.why});
+      const monthly=label(details,"Amount actually committed per month ($)","input",{type:"number",min:"0",step:"0.01",value:g.monthly??""});
+      const date=label(details,"Target month","input",{type:"month",value:g.date});
+      const path=label(details,"Funding path","select");[["","Not decided"],["surplus","Monthly surplus"],["credit","Credit or financing"],["assets","Existing assets"],["collective","Collective resources"],["pro","Professional assistance"]].forEach(x=>option(path,...x));path.value=g.path;
+      const help=label(details,"Help wanted","input",{value:g.help});
+      const stage=label(details,"Stage","select");[["","Not decided"],["Build","Build"],["Protect","Protect"],["Deploy","Deploy"],["Preserve","Preserve"]].forEach(x=>option(stage,...x));stage.value=g.stage;
       $("#mbs-goals").append(card);
       return {g,card,c,why,monthly,date,path,help,stage};
     });
@@ -135,7 +136,7 @@
       frozen=choices();const preview=build(S,frozen,"<timestamp added when you download>");$("#mbs-preview").textContent=JSON.stringify(preview,null,2);$("#mbs-review").hidden=false;msg("Review the file, then confirm whether you want to share it.");
     }catch(err){msg(err.message);}});
     $("#mbs-consent").addEventListener("change",()=>{grantedAt=$("#mbs-consent").checked?new Date().toISOString():"";$("#mbs-download").disabled=!frozen||!grantedAt;});
-    $("#mbs-download").addEventListener("click",()=>{if(!frozen||!$("#mbs-consent").checked)return;try{
+    $("#mbs-download").addEventListener("click",()=>{if(!frozen||!$("#mbs-consent").checked||!grantedAt)return;try{
       const file=build(S,frozen,new Date().toISOString(),grantedAt);const json=JSON.stringify(file,null,2);$("#mbs-preview").textContent=json;
       const url=URL.createObjectURL(new Blob([json+"\n"],{type:"application/json"}));const a=document.createElement("a");a.href=url;const filename=(file.person.name.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")||"my")+"-plan.json";a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);msg("Downloaded. Nothing was sent. Share the file with Micah through your agreed secure channel.");const recipient=str((window.SITE_CONFIG||{}).shareEmail);$("#mbs-email").href="mailto:"+encodeURIComponent(recipient)+"?subject="+encodeURIComponent("My plan")+"&body="+encodeURIComponent("Hi Micah, I am sharing my plan for our review. Reminder: attach "+filename+" before sending.");$("#mbs-emailnote").textContent=recipient?"":"Micah’s email is not configured on this site. Enter the address he has given you before sending." ;$("#mbs-book").href="book.html?src="+encodeURIComponent(file.source.entry||"my-plan");$("#mbs-next").hidden=false;
       $("#mbs-consent").checked=false;$("#mbs-download").disabled=true;
