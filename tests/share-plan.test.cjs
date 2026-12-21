@@ -1,0 +1,26 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const vm = require('node:vm');
+const {collect,build} = require('../share-plan.js');
+const p={c_name:'Jordan Ellis',c_email:'jordan.ellis@example.com',takeHome:'5200',monthlySpend:'3930',essentials:'2030',debtPay:'800',protection:'0',lifestyle:'1100',cashSaved:'1200',inv_retire:'14500',workLife:'50000',goals:JSON.stringify([{id:'g1',n:'Emergency reserve',amt:8000,saved:1200,base:400,src:'goal-calc'},{id:'g2',n:'Home',amt:25000,saved:3000,base:300}]),debts:JSON.stringify([{name:'Visa',bal:6400,rate:24.9,min:190}]),journal:'PRIVATE SENTINEL',journalEntries:[{text:'PRIVATE SENTINEL'}]};
+const R={stress:{headline:'About three weeks',at:'2026-12-19T00:00:00Z'},debt:{headline:'Debt result'},journal:{headline:'PRIVATE SENTINEL'}};
+const a={entry:'stress-test',utm:{source:'youtube',medium:'video',campaign:'one-bad-tuesday'}};
+const s=collect({get:k=>p[k],results:()=>R},a,'WEBSITE');
+const person={name:'Jordan Ellis',email:'jordan.ellis@example.com',state:'VA',environment:'friends_family',contactPrefs:{channel:'call',pause:true},household:{dependents:2}};
+const time='2026-12-21T02:00:00Z', grant='2026-12-21T01:59:00Z';
+const whole=()=>build(s,{scope:'whole',person,consent:true,goalEdits:{g1:{monthly:400,why:'For emergencies',date:'2027-12',path:'pro',stage:'Protect'}},wants:['safe','hurt'],debtTypes:['unsecured']},time,grant);
+test('required fields, consent timestamp and enum values',()=>{const x=whole();assert.equal(x.format,'lifebackend.share');assert.equal(x.version,1);assert.equal(x.person.name,'Jordan Ellis');assert.equal(x.consent.grantedAt,grant);assert.equal(x.exportedAt,time);assert.equal(x.person.environment,'friends_family');assert.equal(x.person.contactPrefs.channel,'call');assert.equal(x.person.contactPrefs.pause,true);assert.equal(x.coverage[0].source,'employer');assert.equal(x.goals[0].path,'pro');assert.equal(x.goals[0].stage,'Protect');assert.equal(x.debts[0].type,'unsecured');assert.throws(()=>build(s,{scope:'whole',person}));assert.throws(()=>build(s,{scope:'whole',person:{},consent:true}));});
+test('selected goals and privacy',()=>{const x=build(s,{scope:'goals',person,consent:true,goalIds:['g2']},time);assert.deepEqual(x.consent.goalIds,['g2']);assert.deepEqual(x.goals.map(g=>g.id),['g2']);for(const k of ['budget','assets','debts','coverage','results'])assert.equal(Object.hasOwn(x,k),false);assert.equal(x.source.entry,'stress-test');assert.throws(()=>build(s,{scope:'goals',person,consent:true,goalIds:['missing']}));assert.ok(!JSON.stringify(whole()).includes('PRIVATE SENTINEL'));assert.ok(!JSON.stringify(x).includes('PRIVATE SENTINEL'));});
+test('stable goals, unknown omitted, and no double-counted budget',()=>{const x=whole();assert.equal(x.budget.income,5200);assert.equal(x.budget.rows.reduce((a,b)=>a+b.a,0),3930);assert.equal(x.goals[0].monthly,400);assert.equal(x.goals[0].date,'2027-12');assert.equal(Object.hasOwn(x.goals[1],'monthly'),false);assert.equal(Object.hasOwn(x.goals[1],'rate'),false);assert.deepEqual(x.goals.map(g=>g.id),whole().goals.map(g=>g.id));assert.ok(!JSON.stringify(x).includes(':null'));assert.equal(build(s,{scope:'whole',person:{name:'Only Name'},consent:true}).person.name,'Only Name');});
+test('first entry and campaign survive navigation; booking links retain src',()=>{
+ const values=new Map();let entries=[];
+ function run(url){const loc=new URL(url), win={addEventListener(){},SITE_CONFIG:{}};const doc={querySelectorAll(){return []},querySelector(){return null},getElementById(){return null},addEventListener(){}};const ls={getItem:k=>values.get(k)||null,setItem:(k,v)=>values.set(k,v)};
+ const ctx={window:win,document:doc,location:loc,URL,URLSearchParams,localStorage:ls};vm.runInNewContext(fs.readFileSync('main.js','utf8'),ctx);return win;}
+ let w=run('https://micahbryant.netlify.app/?utm_source=youtube&utm_medium=video&utm_campaign=one-bad-tuesday');assert.equal(w.MB_ENTRY,'my-plan');
+ w=run('https://micahbryant.netlify.app/stress-test.html');assert.equal(w.MB_ENTRY,'stress-test');assert.equal(w.MB_shareAttribution().utm.source,'youtube');
+ w=run('https://micahbryant.netlify.app/money-plan.html');assert.equal(w.MB_ENTRY,'stress-test');assert.match(w.MB_bookingLink('book.html?stop=2'),/src=stress-test/);
+ const u=new URL(w.MB_withSource('https://calendly.com/example/review'));assert.equal(u.searchParams.get('utm_source'),'youtube');assert.equal(u.searchParams.get('utm_term'),'stress-test');assert.equal(u.searchParams.get('utm_campaign'),'one-bad-tuesday');
+ values.clear();w=run('https://micahbryant.netlify.app/invest-path.html?j=rent');assert.equal(w.MB_ENTRY,'invest-path:rent');assert.match(w.MB_bookingLink('book.html'),/src=invest-path%3Arent/);
+});
+test('UI wiring and clear behavior present',()=>{const html=fs.readFileSync('my-plan.html','utf8'),shared=fs.readFileSync('shared.js','utf8');assert.match(html,/id="share-plan-open"/);assert.match(html,/src="share-plan.js"/);assert.match(shared,/my-plan.html#share-plan/);assert.match(shared,/removeItem\("mb_share_source"\)/);assert.match(fs.readFileSync('stress-test.html','utf8'),/my-plan.html#share-plan/);assert.match(fs.readFileSync('invest-path.html','utf8'),/my-plan.html#share-plan/);});
