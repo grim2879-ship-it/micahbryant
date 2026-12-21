@@ -27,7 +27,7 @@
   // saveResult("dime", { title, headline, lines: [], url })
   MB.saveResult = function (id, r) { if (!touched) return; r.at = new Date().toISOString(); data.results[id] = r; store(data); };
   MB.results = function () { return data.results; };
-  MB.clear = function () { data = { profile: {}, results: {} }; store(data); try { localStorage.removeItem("mb_plan_v1_bak"); } catch (e) {} };
+  MB.clear = function () { data = { profile: {}, results: {} }; store(data); try { localStorage.removeItem("mb_plan_v1_bak"); localStorage.removeItem("mb_share_source"); localStorage.removeItem("mb_src"); } catch (e) {} };
   // Test mode: ?mbtest=1, localStorage mb_dry=1 or SITE_CONFIG.dryRun. Nothing leaves the browser; payloads go to window.MB_SENT.
   MB.dryRun = function () { try { return (window.SITE_CONFIG || {}).dryRun === true || /[?&]mbtest=1/.test(location.search) || localStorage.getItem("mb_dry") === "1"; } catch (e) { return false; } };
 
@@ -279,6 +279,10 @@
     box.innerHTML = complete
       ? "<div class='sb-head'><h3>" + esc(heading || ("Email yourself " + label)) + "</h3><p class='muted'>Keep a copy, and get a reminder to check in so you can see your progress over time. <a href='my-plan.html'>See your full plan &rarr;</a></p></div>" + form
       : "<details class='sb-later'><summary>Not ready to finish? Email what you have so far</summary>" + form + "</details>";
+    if(toolId!=="plan"){
+      var share=document.createElement("p"), link=document.createElement("a");
+      link.className="btn ghost";link.href="my-plan.html#share-plan";link.textContent="Send to Micah";share.appendChild(link);box.insertBefore(share,box.firstChild);
+    }
     var f = box.querySelector("form"), err = box.querySelector(".err");
     ["name", "email", "phone"].forEach(function (n) { if (data.profile["c_" + n]) f[n].value = data.profile["c_" + n]; });
     if (data.profile.c_checkin !== undefined) f.checkin.value = data.profile.c_checkin;
