@@ -88,7 +88,7 @@
   }
   function mount(root,MB,attribution,source){
     const $=s=>root.querySelector(s), q=s=>Array.from(root.querySelectorAll(s));
-    const S=collect(MB,attribution,source);
+    let S=collect(MB,attribution,source);
     root.innerHTML=`<div class="po-card"><h2>Send to Micah</h2><p>Share a prepared plan before your conversation. You choose what is included, review the exact file, and download it. Nothing is sent automatically.</p>
     <form id="mbs-form"><fieldset><legend>What would you like to share?</legend><label><input type="radio" name="scope" value="whole" checked> My full plan (the fields shown in the preview)</label><br><label><input type="radio" name="scope" value="goals"> Only selected goals and my contact details</label></fieldset>
     <div class="gc-grid"><label>Name <input name="name" autocomplete="name" required></label><label>Email <input name="email" type="email" autocomplete="email"></label><label>Phone <input name="phone" type="tel" autocomplete="tel"></label><label>Preferred contact <select name="channel"><option value="">Not specified</option><option value="email">Email</option><option value="call">Call</option><option value="text">Text</option></select></label><label>Best time <input name="bestTime"></label><label><input name="pause" type="checkbox"> Please do not contact me for now</label></div>
@@ -106,8 +106,17 @@
     }
     function option(select,value,caption){const e=document.createElement("option");e.value=value;e.textContent=caption;select.append(e);}
     const priorities=Object.entries(WANT).map(([k,v])=>{const s=label($("#mbs-wants"),v,"select",{name:"want-"+k});option(s,"","Not ranked");for(let i=1;i<=5;i++)option(s,String(i),String(i));return [k,s];});
-    const debtTypes=S.debts.map(d=>{const s=label($("#mbs-debtrows"),d.name,"select");option(s,"","Unknown");option(s,"secured","Secured");option(s,"unsecured","Unsecured");return s;});$("#mbs-debts").hidden=!debtTypes.length;
-    const goalInputs=S.goals.map(g=>{
+    function renderDebts(){
+      $("#mbs-debtrows").replaceChildren();
+      $("#mbs-debts").hidden=!S.debts.length;
+      return S.debts.map(d=>{
+        const s=label($("#mbs-debtrows"),d.name,"select");
+        option(s,"","Unknown");option(s,"secured","Secured");option(s,"unsecured","Unsecured");
+        return s;
+      });
+    }
+    let debtTypes=renderDebts();
+    function renderGoal(g){
       const card=document.createElement("fieldset");card.className="po-card";
       const heading=document.createElement("legend");heading.textContent=g.name;card.append(heading);
       const c=label(card,"Include this goal","input",{type:"checkbox",checked:false});c.className="mbs-pick";
@@ -120,23 +129,54 @@
       const help=label(details,"Help wanted","input",{value:g.help});
       const stage=label(details,"Stage","select");[["","Not decided"],["Build","Build"],["Protect","Protect"],["Deploy","Deploy"],["Preserve","Preserve"]].forEach(x=>option(stage,...x));stage.value=g.stage;
       $("#mbs-goals").append(card);
-      return {g,card,c,why,monthly,date,path,help,stage};
-    });
+      return {g,card,c,why,monthly,date,path,help,stage,details};
+    }
+    let goalInputs=S.goals.map(renderGoal);
     let frozen=null,grantedAt="";
     const msg=t=>$("#mbs-msg").textContent=t;
     const invalidate=()=>{frozen=null;grantedAt="";$("#mbs-next").hidden=true;$("#mbs-review").hidden=true;$("#mbs-consent").checked=false;$("#mbs-download").disabled=true;};
     const mode=()=>{const scope=F.scope.value;$("#mbs-whole").hidden=scope!=="whole";goalInputs.forEach(x=>{x.c.disabled=scope!=="goals";x.c.parentNode.hidden=scope!=="goals";});$("#mbs-goals").hidden=!scope||!goalInputs.length;};
     form.addEventListener("input",()=>{invalidate();msg("");mode();});form.addEventListener("change",()=>{invalidate();mode();});mode();
+    // The share form can open from a tool before the visitor adds a goal.
+    // Keep drafts by ID, never by position, and require a new review after edits.
+    function syncPlan(){
+      const next=collect(MB,attribution,source);
+      if(JSON.stringify(next)===JSON.stringify(S))return false;
+      invalidate();
+      $("#mbs-preview").textContent="";
+      const old=S;
+      S=next;
+      if(JSON.stringify(old.debts)!==JSON.stringify(S.debts))debtTypes=renderDebts();
+      if(JSON.stringify(old.goals)!==JSON.stringify(S.goals)){
+        const prior=new Map(goalInputs.map(x=>[x.g.id,x]));
+        $("#mbs-goals").replaceChildren();
+        goalInputs=S.goals.map(g=>{
+          const item=renderGoal(g), prev=prior.get(g.id);
+          if(prev && prev.g.name===g.name){
+            item.c.checked=prev.c.checked;
+            item.details.open=prev.details.open;
+            for(const k of ["why","monthly","date","path","help","stage"]){
+              if(prev.g[k]===g[k])item[k].value=prev[k].value;
+            }
+          }
+          return item;
+        });
+      }
+      mode();
+      msg("Your plan changed. Preview the updated information before downloading.");
+      return true;
+    }
+    document.addEventListener("mb:plan-changed",syncPlan);
     function choices(){
       const ranked=priorities.filter(x=>x[1].value).map(x=>[x[0],Number(x[1].value)]);
       if(F.scope.value==="whole"&&new Set(ranked.map(x=>x[1])).size!==ranked.length)throw Error("Give each ranked priority a different number.");
       return {scope:F.scope.value,consent:true,person:{name:F.name.value,email:F.email.value,phone:F.phone.value,age:F.age.value,state:F.state.value.toUpperCase(),environment:F.environment.value,industry:F.industry.value,company:F.company.value,household:{partner:F.partner.value===""?null:F.partner.value==="yes",dependents:F.dependents.value},contactPrefs:{channel:F.channel.value,bestTime:F.bestTime.value,pause:F.pause.checked}},wants:F.scope.value==="whole"?ranked.sort((a,b)=>a[1]-b[1]).map(x=>x[0]):[],goalIds:goalInputs.filter(x=>x.c.checked).map(x=>x.g.id),goalEdits:Object.fromEntries(goalInputs.map(x=>[x.g.id,{why:x.why.value,monthly:x.monthly.value,date:x.date.value,path:x.path.value,help:x.help.value,stage:x.stage.value}])),debtTypes:debtTypes.map(x=>x.value),matters:F.scope.value==="whole"&&F.matters.value?[{cat:"",words:F.matters.value}]:[],changes:F.scope.value==="whole"&&F.changeType.value?[{type:F.changeType.value,date:F.changeDate.value,note:F.changeNote.value}]:[],notes:F.scope.value==="whole"?F.notes.value:""};
     }
     form.addEventListener("submit",e=>{e.preventDefault();invalidate();try{
-      frozen=choices();const preview=build(S,frozen,"<timestamp added when you download>");$("#mbs-preview").textContent=JSON.stringify(preview,null,2);$("#mbs-review").hidden=false;msg("Review the file, then confirm whether you want to share it.");
+      syncPlan();frozen=choices();const preview=build(S,frozen,"<timestamp added when you download>");$("#mbs-preview").textContent=JSON.stringify(preview,null,2);$("#mbs-review").hidden=false;msg("Review the file, then confirm whether you want to share it.");
     }catch(err){msg(err.message);}});
     $("#mbs-consent").addEventListener("change",()=>{grantedAt=$("#mbs-consent").checked?new Date().toISOString():"";$("#mbs-download").disabled=!frozen||!grantedAt;});
-    $("#mbs-download").addEventListener("click",()=>{if(!frozen||!$("#mbs-consent").checked||!grantedAt)return;try{
+    $("#mbs-download").addEventListener("click",()=>{if(syncPlan()||!frozen||!$("#mbs-consent").checked||!grantedAt)return;try{
       const file=build(S,frozen,new Date().toISOString(),grantedAt);const json=JSON.stringify(file,null,2);$("#mbs-preview").textContent=json;
       const url=URL.createObjectURL(new Blob([json+"\n"],{type:"application/json"}));const a=document.createElement("a");a.href=url;const filename=(file.person.name.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")||"my")+"-plan.json";a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);msg("Downloaded. Nothing was sent. Share the file with Micah through your agreed secure channel.");const recipient=str((window.SITE_CONFIG||{}).shareEmail);$("#mbs-email").href="mailto:"+encodeURIComponent(recipient)+"?subject="+encodeURIComponent("My plan")+"&body="+encodeURIComponent("Hi Micah, I am sharing my plan for our review. Reminder: attach "+filename+" before sending.");$("#mbs-emailnote").textContent=recipient?"":"Micah’s email is not configured on this site. Enter the address he has given you before sending." ;$("#mbs-book").href="book.html?src="+encodeURIComponent(file.source.entry||"my-plan");$("#mbs-next").hidden=false;
       $("#mbs-consent").checked=false;$("#mbs-download").disabled=true;
