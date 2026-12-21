@@ -12,10 +12,47 @@
     if (incoming && !src) { src = incoming; localStorage.setItem("mb_src", src); }
   } catch (e) {}
   window.MB_SOURCE = src || "WEBSITE";
+  // Keep first landing campaign and first actual tool/path, independently of the legacy source tag.
+  var SHARE_KEY = "mb_share_source", attribution = {}, toolSlugs = ["stress-test","money-plan","debt-freedom","dime-calculator","retirement-accounts","independence-number","income-transition","invest-path","life-events","business-exposure","leadership-risk","negotiate","product-checklist","iul-explained","prepare","opportunities"];
+  function validEntry(v) { return toolSlugs.indexOf(v) !== -1 || /^(invest-path:(ret|near|self|buy|own|rent)|goal-hub|my-plan)$/.test(v || ""); }
+  function readEntry() { try { return JSON.parse(localStorage.getItem(SHARE_KEY) || "{}") || {}; } catch(e) { return {}; } }
+  function recordEntry(entry) {
+    if (!validEntry(entry)) return;
+    if (!attribution.entry || (attribution.entry === "invest-path" && /^invest-path:/.test(entry))) attribution.entry = entry;
+    try { localStorage.setItem(SHARE_KEY, JSON.stringify(attribution)); } catch(e) {}
+    window.MB_ENTRY = attribution.entry || "my-plan";
+  }
+  window.MB_recordEntry = recordEntry;
+  try {
+    attribution = readEntry();
+    var landing = new URLSearchParams(location.search), page = location.pathname.split("/").filter(Boolean).pop() || "index";
+    page = page.replace(/\.html$/, "");
+    if (!attribution.utm) {
+      attribution.utm = {};
+      ["source","medium","campaign"].forEach(function(k){ var v=landing.get("utm_"+k); if(v) attribution.utm[k]=v; });
+      if (!attribution.utm.source && landing.get("src") && !validEntry(landing.get("src"))) attribution.utm.source=landing.get("src");
+    }
+    if (validEntry(landing.get("src"))) recordEntry(landing.get("src"));
+    if (toolSlugs.indexOf(page)!==-1) {
+      var j=landing.get("j");
+      recordEntry(page==="invest-path" && /^(ret|near|self|buy|own|rent)$/.test(j||"") ? "invest-path:"+j : page);
+    }
+    localStorage.setItem(SHARE_KEY,JSON.stringify(attribution));
+  } catch(e) {}
+  window.MB_ENTRY=attribution.entry || "my-plan";
+  window.MB_shareAttribution=function(){return attribution;};
+  function bookingLink(href) {
+    try { var u=new URL(href,location.href); if(u.origin!==location.origin||!/(^|\/)book(?:\.html)?$/.test(u.pathname)) return href; u.searchParams.set("src",window.MB_ENTRY||"my-plan"); return u.pathname+u.search+u.hash; } catch(e) {return href;}
+  }
+  window.MB_bookingLink=bookingLink;
+  function updateBookingLinks(){document.querySelectorAll("a[href]").forEach(function(a){var h=a.getAttribute("href"),n=bookingLink(h);if(n!==h)a.setAttribute("href",n);});}
+  document.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest("a[href]");if(a){var h=a.getAttribute("href"),n=bookingLink(h);if(n!==h)a.setAttribute("href",n);}},true);
+  document.addEventListener("DOMContentLoaded",updateBookingLinks);
+  window.addEventListener("load",updateBookingLinks);
 
   function withSource(url) {
     if (!url || url.indexOf("calendly.com") === -1) return url;
-    return url + (url.indexOf("?") === -1 ? "?" : "&") + "utm_source=" + encodeURIComponent(window.MB_SOURCE);
+    try { var u=new URL(url), a=attribution.utm||{}; u.searchParams.set("utm_source",a.source||window.MB_SOURCE); if(a.medium)u.searchParams.set("utm_medium",a.medium); if(a.campaign)u.searchParams.set("utm_campaign",a.campaign); u.searchParams.set("utm_term",window.MB_ENTRY||"my-plan"); return u.toString(); }catch(e){return url;}
   }
   window.MB_withSource = withSource;
 
