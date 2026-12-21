@@ -30,6 +30,9 @@ window.SITE_CONFIG = {
     formId: ""
   },
 
+  // Approved public recipient for client share files. Leave blank until confirmed.
+  shareEmail: "",
+
   // State(s) where you are licensed, shown in the footer disclosure
   licensedStates: "Virginia"
 };
